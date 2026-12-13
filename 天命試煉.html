@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>黑神話：悟空 - 天命試煉</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script async src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&family=Inter:wght@400;600;700;900&display=swap');
 
@@ -29,8 +29,11 @@
 
     #gameCanvas {
       display: block;
-      width: 100%;
-      height: 100%;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
     }
 
     /* 手機雙拇指操作按鈕質感 */
@@ -134,13 +137,17 @@
           <span id="hudFocusText" class="text-[10px] font-black text-amber-300 w-7 text-right">0段</span>
         </div>
 
-        <!-- 五大棍法即時切換列 -->
-        <div class="grid grid-cols-5 gap-1">
-          <button id="btnStanceSmash" onclick="setStance('smash')" class="py-0.5 rounded text-[9px] sm:text-[10px] font-black border bg-amber-500/30 border-amber-300 text-amber-100">劈</button>
-          <button id="btnStancePillar" onclick="setStance('pillar')" class="py-0.5 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">立</button>
-          <button id="btnStanceThrust" onclick="setStance('thrust')" class="py-0.5 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">戳</button>
-          <button id="btnStanceSweep" onclick="setStance('sweep')" class="py-0.5 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">掃</button>
-          <button id="btnStanceVajra" onclick="setStance('vajra')" class="py-0.5 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">罡</button>
+        <!-- 九大棍法：劈棍免費，其餘需消耗靈蘊解鎖 -->
+        <div class="grid grid-cols-3 gap-1" id="stanceButtons">
+          <button id="btnStanceSmash" onclick="setStance('smash')" class="py-1 rounded text-[9px] sm:text-[10px] font-black border bg-amber-500/30 border-amber-300 text-amber-100">劈棍</button>
+          <button id="btnStancePillar" onclick="unlockStance('pillar')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">立棍 🔒</button>
+          <button id="btnStanceThrust" onclick="unlockStance('thrust')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">戳棍 🔒</button>
+          <button id="btnStanceSweep" onclick="unlockStance('sweep')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">掃棍 🔒</button>
+          <button id="btnStanceVajra" onclick="unlockStance('vajra')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">罡棍 🔒</button>
+          <button id="btnStanceJump" onclick="unlockStance('jump')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">跳棍法 🔒</button>
+          <button id="btnStanceGreatSage" onclick="unlockStance('greatSage')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">大聖棍法 🔒</button>
+          <button id="btnStancePhoenix" onclick="unlockStance('phoenix')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">不死鳳凰 🔒</button>
+          <button id="btnStanceZeus" onclick="unlockStance('zeus')" class="py-1 rounded text-[9px] sm:text-[10px] font-bold border bg-stone-900/80 border-stone-700 text-stone-400">宙斯棍法 🔒</button>
         </div>
       </div>
 
@@ -169,6 +176,7 @@
         <button onclick="openModal('modeModal')" class="px-2.5 py-1.5 rounded-xl bg-stone-900/90 hover:bg-stone-800 border border-amber-500/40 text-amber-200 text-[11px] sm:text-xs font-bold shadow-lg flex items-center gap-1">
           <span>🎮</span><span id="hudModeLabel">單挑試煉</span>
         </button>
+        <button onclick="toggleFieldFarming()" class="px-2.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 text-[11px] font-bold">🌿 野外刷錢</button>
         <button onclick="openModal('upgradeModal')" class="px-2.5 py-1.5 rounded-xl bg-stone-900/90 hover:bg-stone-800 border border-amber-500/40 text-amber-200 text-[11px] sm:text-xs font-bold shadow-lg flex items-center gap-1">
           <span>⚡</span><span>根基</span>
         </button>
@@ -182,6 +190,16 @@
   <!-- 下方：神通奇術快捷欄（移至畫面下方，方便雙手操作點按） -->
   <div id="skillBar" class="fixed bottom-[152px] sm:bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center gap-1.5 sm:gap-2 bg-stone-950/85 border border-amber-500/35 rounded-2xl px-2.5 py-1.5 backdrop-blur-md shadow-2xl max-w-[96vw] overflow-x-auto">
     <!-- 由 JS 動態渲染 5 個神通槽位 -->
+  </div>
+
+  <!-- 章節劇情面板：完整劇情模式使用 -->
+  <div id="storyModal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-3xl border border-amber-400/60 bg-stone-950/95 p-6 shadow-2xl">
+      <div class="text-xs tracking-[0.35em] font-black text-amber-400 mb-2">天命篇章 · STORY</div>
+      <h2 id="storyHeading" class="text-2xl sm:text-3xl font-black text-amber-100 mb-4">第一章 · 黑風山</h2>
+      <p id="storyBody" class="text-sm sm:text-base leading-8 text-stone-200 whitespace-pre-line"></p>
+      <button onclick="continueStory()" class="mt-6 w-full rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 py-3 font-black text-stone-950">踏入下一段旅程</button>
+    </div>
   </div>
 
   <!-- 階段覺醒 / 勝利 / 敗北橫幅提示 -->
@@ -273,18 +291,26 @@
   <div id="modeModal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
     <div class="bg-stone-900 border border-amber-500/40 rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-stone-800">
-        <h2 class="text-base sm:text-lg font-black text-amber-300">🎮 選擇試煉模式與禁制</h2>
-        <button onclick="closeModal('modeModal')" class="px-3 py-1 rounded-xl bg-stone-800 text-stone-300 text-xs font-bold">返回戰鬥</button>
+        <h2 class="text-base sm:text-lg font-black text-amber-300">🎮 初始設定｜選擇試煉模式與禁制</h2>
       </div>
       <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+        <div class="bg-amber-950/40 border border-amber-500/40 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-black text-amber-300">🔥 挑戰周目</div>
+            <p class="text-[11px] text-stone-400 mt-1">第 1 周目為原始難度；每提升一周目，妖王氣血與攻擊力增加 35%。最高第 10 周目（4.15 倍）。</p>
+          </div>
+          <select id="ngPlusSelect" onchange="setNgPlus(this.value)" class="bg-stone-950 border border-amber-500/50 text-amber-200 rounded-xl px-3 py-2 text-sm font-black">
+            <option value="1">第 1 周目</option><option value="2">第 2 周目</option><option value="3">第 3 周目</option><option value="4">第 4 周目</option><option value="5">第 5 周目</option><option value="6">第 6 周目</option><option value="7">第 7 周目</option><option value="8">第 8 周目</option><option value="9">第 9 周目</option><option value="10">第 10 周目</option>
+          </select>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button onclick="selectGameMode('duel')" class="p-3.5 rounded-2xl bg-stone-950/90 hover:bg-amber-950/40 border border-amber-500/40 text-left transition">
             <div class="text-sm font-black text-amber-300">⚔️ 單挑試煉（自選妖王）</div>
             <p class="text-xs text-stone-400 mt-1">自由挑選全圖鑑妖王（含不死鳳凰終極首領）單獨對決。</p>
           </button>
-          <button onclick="selectGameMode('gauntlet_all')" class="p-3.5 rounded-2xl bg-stone-950/90 hover:bg-amber-950/40 border border-rose-500/40 text-left transition">
-            <div class="text-sm font-black text-rose-300">🔥 全圖鑑妖王連戰</div>
-            <p class="text-xs text-stone-400 mt-1">從黑風山一路連戰至第十章不死鳳凰，每勝一場回復半數氣血與葫蘆。</p>
+          <button onclick="selectGameMode('gauntlet_all')" class="p-3.5 rounded-2xl bg-rose-950/40 hover:bg-rose-950/60 border-2 border-rose-400 text-left transition ring-2 ring-rose-500/20">
+            <div class="flex items-center justify-between gap-2"><div class="text-sm font-black text-rose-300">📖 完整劇情模式（第一章開始）</div><span class="text-[10px] px-2 py-1 rounded-full bg-rose-500 text-white font-black">預設模式</span></div>
+            <p class="text-xs text-stone-400 mt-1">從第一章黑風山啟程，依章節順序挑戰全部妖王，逐步揭開天命、六根與涅槃之謎；每勝一場回復半數氣血與葫蘆。</p>
           </button>
           <button onclick="selectGameMode('gauntlet_ch7')" class="p-3.5 rounded-2xl bg-stone-950/90 hover:bg-amber-950/40 border border-purple-500/40 text-left transition">
             <div class="text-sm font-black text-purple-300">🌌 第七章·自創太古神話連戰</div>
@@ -303,6 +329,7 @@
             <p class="text-xs text-stone-400 mt-1">隨機妖王無限波次降臨，妖力隨波數遞增，考驗極限生存與配裝！</p>
           </button>
         </div>
+
 
         <!-- 禁制挑戰詞綴 -->
         <div class="bg-stone-950/80 border border-stone-800 rounded-2xl p-3.5">
@@ -346,13 +373,13 @@
 
       <!-- 分頁切換列 -->
       <div class="flex items-center gap-1.5 px-4 py-2 bg-stone-950/70 border-b border-stone-800 overflow-x-auto custom-scroll shrink-0">
-        <button onclick="switchArmoryTab('bosses')" id="tab_bosses" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-500 text-stone-950 shrink-0">👹 妖王(73)</button>
-        <button onclick="switchArmoryTab('weapons')" id="tab_weapons" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">🥢 神兵(30)</button>
-        <button onclick="switchArmoryTab('armors')" id="tab_armors" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">🛡️ 披掛(27)</button>
-        <button onclick="switchArmoryTab('gourds')" id="tab_gourds" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">🍶 仙葫(18)</button>
+        <button onclick="switchArmoryTab('bosses')" id="tab_bosses" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-500 text-stone-950 shrink-0">👹 妖王(130)</button>
+        <button onclick="switchArmoryTab('weapons')" id="tab_weapons" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">🥢 神兵(動態)</button>
+        <button onclick="switchArmoryTab('armors')" id="tab_armors" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">🛡️ 披掛(動態)</button>
+        <button onclick="switchArmoryTab('gourds')" id="tab_gourds" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">🍶 仙葫(動態)</button>
         <button onclick="switchArmoryTab('spells')" id="tab_spells" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">✨ 神通(26)</button>
-        <button onclick="switchArmoryTab('spirits')" id="tab_spirits" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">👻 精魄(32)</button>
-        <button onclick="switchArmoryTab('curios')" id="tab_curios" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">📿 珍玩(33)</button>
+        <button onclick="switchArmoryTab('spirits')" id="tab_spirits" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">👻 精魄(動態)</button>
+        <button onclick="switchArmoryTab('curios')" id="tab_curios" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-300 shrink-0">📿 珍玩(動態)</button>
       </div>
 
       <!-- 章節篩選列（僅妖王分頁顯示） -->
@@ -403,12 +430,14 @@
     }
 
     // =========================================================================
-    // 2. 全圖鑑資料庫（全六章 54 位妖王 + 3階段哪吒 + 第七章自創太古神話 4 位、全兵器披掛仙葫神通精魄珍玩）
+    // monster_hunt_roster_v1
+    // 2. 全圖鑑資料庫（第一至第七章新增 28 位妖王，並保留原有後續秘境妖王、全兵器披掛仙葫神通精魄珍玩）
     // 每位頭目皆擁有獨立的傷害、攻擊頻率、外觀原型(archetype)、主副配色與專屬攻擊特效(fx)
     // =========================================================================
     const BOSSES = [
       // 第一章 · 黑風山（10位）
       { id: 'gu_huyuan', chapter: '第一章 · 黑風山', chIdx: 1, name: '牯護院', hp: 42000, atk: 44, speed: 145, atkFreq: 0.72, size: 1.04, archetype: 'bull_guard', element: 'earth', fx: 'axe_earth', accent: '#d97706', secColor: '#92400e', reward: 450, unlockItem: 'immobilize', desc: '黑風山守門巨斧牛妖，劈砍沉重但攻速較緩，擊敗可領悟奇術「定身法」。' },
+      { id: 'wandering_wight', chapter: '第一章 · 黑風山', chIdx: 1, name: '幽魂', hp: 55000, atk: 38, speed: 118, atkFreq: 0.58, size: 1.34, archetype: 'wandering_wight', element: 'earth', fx: 'head_slam', accent: '#9ca3af', secColor: '#64748b', reward: 380, unlockItem: 'wandering_wight_spirit', desc: '黑風山古道徘徊的幽魂。擊敗後必定獲得精魄「幽魂精魄」，可化身幽魂使出鐵頭重撞。' },
       { id: 'guangzhi', chapter: '第一章 · 黑風山', chIdx: 1, name: '刀狼教頭·廣智', hp: 52000, atk: 49, speed: 215, atkFreq: 1.24, size: 1.05, archetype: 'wolf_monk', element: 'fire', fx: 'wolf_fire', accent: '#fb923c', secColor: '#dc2626', reward: 650, unlockItem: 'red_tides', desc: '手持赤潮雙刃火刀，疾風驟雨般的烈焰連斬，擊敗領悟變身「赤潮」。' },
       { id: 'lingxuzi', chapter: '第一章 · 黑風山', chIdx: 1, name: '蒼狼精·靈虛子', hp: 60000, atk: 53, speed: 230, atkFreq: 1.16, size: 1.20, archetype: 'giant_wolf', element: 'wind', fx: 'giant_wolf_gale', accent: '#cbd5e1', secColor: '#64748b', reward: 750, unlockItem: 'grey_wolf_mask_set', desc: '觀音禪院巨型白毛蒼狼，擅長高空飛撲與狂暴風爪連擊。' },
       { id: 'baw_li_guh_lang', chapter: '第一章 · 黑風山', chIdx: 1, name: '波里個浪', hp: 49000, atk: 48, speed: 170, atkFreq: 0.82, size: 1.12, archetype: 'giant_frog', element: 'poison', fx: 'frog_venom', accent: '#4ade80', secColor: '#15803d', reward: 700, unlockItem: 'baw_li_guh_lang_spirit', desc: '山澗碧綠巨蛙，長舌橫掃與毒泡震地，擊敗獲取精魄「波里個浪」。' },
@@ -418,6 +447,11 @@
       { id: 'black_wind_king', chapter: '第一章 · 黑風山', chIdx: 1, name: '黑風大王', hp: 75000, atk: 59, speed: 255, atkFreq: 1.28, size: 1.08, archetype: 'wind_general', element: 'wind', fx: 'black_tornado', accent: '#94a3b8', secColor: '#1e293b', reward: 1100, unlockItem: 'cloud_step', desc: '化作黑風瞬移突襲，黑纓長槍疾刺，擊敗領悟身法「聚形散氣」。' },
       { id: 'black_bear_guai', chapter: '第一章 · 黑風山', chIdx: 1, name: '黑熊精', hp: 88000, atk: 65, speed: 195, atkFreq: 0.92, size: 1.32, archetype: 'giant_bear', element: 'fire', fx: 'bear_inferno', accent: '#f97316', secColor: '#1c1917', reward: 1350, unlockItem: 'ebon_flow_set', desc: '黑風山之主，黑風化形與烈火熊掌摧山裂石。' },
       { id: 'red_loong', chapter: '第一章 · 黑風山', chIdx: 1, name: '赤髯龍', hp: 82000, atk: 63, speed: 215, atkFreq: 1.10, size: 1.22, archetype: 'eastern_loong', element: 'thunder', fx: 'red_thunder', accent: '#f59e0b', secColor: '#ef4444', reward: 1300, unlockItem: 'loongscale_set', desc: '瀑布後的隱藏赤龍，背負雷電香爐，赤雷龍爪狂舞。' },
+
+      { id: 'ashen_wolf_captain', chapter: '第一章 · 黑風山', chIdx: 1, name: '灰燼狼將', hp: 62000, atk: 56, speed: 220, atkFreq: 1.12, size: 1.1, archetype: 'giant_wolf', element: 'fire', fx: 'wolf_fire', accent: '#fb923c', secColor: '#7f1d1d', reward: 820, unlockItem: 'ashen_wolf_blade', desc: '【新增妖王】灰燼狼將以火爪連撲與旋身烈焰斬守住古道。', uniqueSkill: { name: '狼焰三連撲', desc: '連續三次火焰撲擊，最後以火環震地。' } },
+      { id: 'bamboo_mist_sage', chapter: '第一章 · 黑風山', chIdx: 1, name: '竹霧道人', hp: 57000, atk: 50, speed: 180, atkFreq: 0.96, size: 1.02, archetype: 'snake_daoist', element: 'wind', fx: 'viper_talisman', accent: '#86efac', secColor: '#166534', reward: 760, unlockItem: 'bamboo_mist_staff', desc: '【新增妖王】竹林幻術師，擅長風符與迷霧分身。', uniqueSkill: { name: '青霧符陣', desc: '召出追蹤風符並以竹影突襲。' } },
+      { id: 'granite_boar', chapter: '第一章 · 黑風山', chIdx: 1, name: '裂岩山豬', hp: 70000, atk: 61, speed: 160, atkFreq: 0.72, size: 1.28, archetype: 'stone_golem', element: 'earth', fx: 'stone_pillar', accent: '#a8a29e', secColor: '#57534e', reward: 900, unlockItem: 'granite_boar_armor', desc: '【新增妖王】厚甲山豬以衝撞與地裂重踏反擊。', uniqueSkill: { name: '裂地衝鋒', desc: '蓄勢後直線衝撞，沿途崩出岩刺。' } },
+      { id: 'moonlit_bell_monk', chapter: '第一章 · 黑風山', chIdx: 1, name: '月鐘僧', hp: 76000, atk: 58, speed: 150, atkFreq: 0.78, size: 1.12, archetype: 'golden_monk', element: 'gold', fx: 'golden_bell', accent: '#facc15', secColor: '#854d0e', reward: 980, unlockItem: 'moon_bell_curio', desc: '【新增妖王】守鐘僧人以月華鐘音震盪戰場。', uniqueSkill: { name: '月鐘震魂', desc: '敲響古鐘形成環形震波。' } },
 
       // 第二章 · 黃風嶺（11位）
       { id: 'lang_li_guh_baw', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '浪里個波', hp: 74000, atk: 60, speed: 185, atkFreq: 0.95, size: 1.12, archetype: 'giant_frog', element: 'thunder', fx: 'frog_thunder', accent: '#38bdf8', secColor: '#0284c7', reward: 1150, unlockItem: 'jade_lotus_gourd', desc: '黃風嶺雷蛙，口吐閃電球與泰山壓頂。' },
@@ -431,6 +465,11 @@
       { id: 'tiger_acolyte', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '虎倀', hp: 85000, atk: 68, speed: 238, atkFreq: 1.28, size: 1.03, archetype: 'tiger_swordsman', element: 'wind', fx: 'wind_katana', accent: '#f59e0b', secColor: '#fde68a', reward: 1450, unlockItem: 'tiger_acolyte_spirit', desc: '定風橋刀客，疾風拔刀斬與凌空劈落。' },
       { id: 'black_loong', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '小驪龍', hp: 116000, atk: 81, speed: 218, atkFreq: 1.04, size: 1.24, archetype: 'hammer_loong', element: 'thunder', fx: 'thunder_mace_ring', accent: '#3b82f6', secColor: '#93c5fd', reward: 20500, unlockItem: 'golden_loong_staff', desc: '雙錘敲擊引發全場擴散雷電音波環，節奏致命。' },
       { id: 'yellow_wind_sage', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '黃風大聖', hp: 135000, atk: 86, speed: 240, atkFreq: 1.22, size: 1.20, archetype: 'wind_sage', element: 'wind', fx: 'samadhi_sandstorm', accent: '#fbbf24', secColor: '#92400e', reward: 2400, unlockItem: 'pluck_of_many', desc: '三昧神風席捲天地，持鋼叉掀起黃沙龍捲，擊敗領悟「身外身法」。' },
+
+      { id: 'sandfang_scorpion', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '黃沙蠍王', hp: 105000, atk: 76, speed: 230, atkFreq: 1.22, size: 1.16, archetype: 'scorpion_lord', element: 'poison', fx: 'scorpion_stinger', accent: '#d6a34a', secColor: '#78350f', reward: 1600, unlockItem: 'sandfang_scorpion_spirit', desc: '【新增妖王】沙穴蠍王以毒尾突刺與沙塵伏擊。', uniqueSkill: { name: '倒鉤連刺', desc: '連續尾刺後掀起毒沙旋風。' } },
+      { id: 'dustveil_archer', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '風蝕弓師', hp: 98000, atk: 72, speed: 205, atkFreq: 1.05, size: 1.04, archetype: 'tiger_swordsman', element: 'wind', fx: 'wind_katana', accent: '#eab308', secColor: '#92400e', reward: 1450, unlockItem: 'dustveil_recurve_staff', desc: '【新增妖王】黃沙弓師以風刃遠襲，近身則拔刀反擊。', uniqueSkill: { name: '百風穿沙', desc: '連射風刃並以旋風收尾。' } },
+      { id: 'jade_dune_guardian', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '碧沙守陵獸', hp: 118000, atk: 80, speed: 145, atkFreq: 0.66, size: 1.38, archetype: 'stone_colossus', element: 'earth', fx: 'colossus_quake', accent: '#65a30d', secColor: '#365314', reward: 1850, unlockItem: 'dune_guardian_armor', desc: '【新增妖王】古陵石獸以厚甲與震地守護地宮。', uniqueSkill: { name: '古陵崩塌', desc: '雙拳砸地引發連續地裂。' } },
+      { id: 'stormwell_toad', chapter: '第二章 · 黃風嶺', chIdx: 2, name: '雷井蟾君', hp: 112000, atk: 78, speed: 190, atkFreq: 1.02, size: 1.22, archetype: 'giant_frog', element: 'thunder', fx: 'frog_thunder', accent: '#38bdf8', secColor: '#075985', reward: 1750, unlockItem: 'stormwell_gourd', desc: '【新增妖王】吞雷而生的巨蟾，吐出雷泡並躍擊敵人。', uniqueSkill: { name: '雷泡連爆', desc: '吐出追蹤雷泡，落地後連鎖爆裂。' } },
 
       // 第三章 · 小西天（13位）
       { id: 'macaque_chief', chapter: '第三章 · 小西天', chIdx: 3, name: '赤尻馬猴', hp: 124000, atk: 84, speed: 260, atkFreq: 1.38, size: 1.12, archetype: 'winged_macaque', element: 'ice', fx: 'frost_wing_blade', accent: '#60a5fa', secColor: '#1e3a8a', reward: 2250, unlockItem: 'umbral_abyss', desc: '獨翼黑羽妖猴，倒立持劍旋轉突刺與寒霜劍氣。' },
@@ -447,6 +486,11 @@
       { id: 'non_white', chapter: '第三章 · 小西天', chIdx: 3, name: '不白', hp: 136000, atk: 90, speed: 248, atkFreq: 1.28, size: 1.10, archetype: 'twin_head_monk', element: 'ice', fx: 'twin_head_frost', accent: '#bae6fd', secColor: '#a855f7', reward: 2650, unlockItem: 'non_white_spirit', desc: '雙頭妖僧，長槍突刺與寒霜毒霧交替。' },
       { id: 'yellowbrow', chapter: '第三章 · 小西天', chIdx: 3, name: '小雷音寺·黃眉', hp: 165000, atk: 98, speed: 215, atkFreq: 1.02, size: 1.26, archetype: 'yellowbrow', element: 'gold', fx: 'golden_cymbal', accent: '#facc15', secColor: '#a16207', reward: 3300, unlockItem: 'spell_binder', desc: '狼牙短棒與金鐃鎮壓，擊敗領悟奇術「禁字法」！' },
 
+      { id: 'frost_court_general', chapter: '第三章 · 小西天', chIdx: 3, name: '寒庭將軍', hp: 148000, atk: 91, speed: 235, atkFreq: 1.22, size: 1.12, archetype: 'tiger_warrior', element: 'ice', fx: 'blood_tiger_blade', accent: '#93c5fd', secColor: '#1e40af', reward: 2600, unlockItem: 'frost_court_spear', desc: '【新增妖王】披霜甲的守關將軍，快慢刀與寒氣突刺交替。', uniqueSkill: { name: '霜刃七斬', desc: '以七段寒刃連斬封鎖前方。' } },
+      { id: 'prayer_wheel_demon', chapter: '第三章 · 小西天', chIdx: 3, name: '轉經輪魔', hp: 155000, atk: 94, speed: 170, atkFreq: 0.86, size: 1.3, archetype: 'wise_voice', element: 'gold', fx: 'golden_laser', accent: '#facc15', secColor: '#92400e', reward: 2850, unlockItem: 'prayer_wheel_armor', desc: '【新增妖王】古寺經輪化妖，金輪光束與震地音波並用。', uniqueSkill: { name: '經輪天照', desc: '旋轉金輪掃射並降下光柱。' } },
+      { id: 'snowfield_batlord', chapter: '第三章 · 小西天', chIdx: 3, name: '雪原蝠君', hp: 142000, atk: 88, speed: 260, atkFreq: 1.34, size: 1.2, archetype: 'giant_bat', element: 'ice', fx: 'blizzard_bat', accent: '#bfdbfe', secColor: '#1d4ed8', reward: 2500, unlockItem: 'snowfield_bat_spirit', desc: '【新增妖王】寒翼蝠君以俯衝與冰霧聲波攻擊。', uniqueSkill: { name: '寒翼俯衝', desc: '高空俯衝後釋放扇形冰霧。' } },
+      { id: 'lotus_prison_keeper', chapter: '第三章 · 小西天', chIdx: 3, name: '蓮獄守衛', hp: 166000, atk: 98, speed: 180, atkFreq: 0.92, size: 1.18, archetype: 'lotus_eye', element: 'purple', fx: 'lotus_beam', accent: '#c084fc', secColor: '#6b21a8', reward: 3100, unlockItem: 'lotus_prison_bead', desc: '【新增妖王】浮屠地牢守衛，紫蓮光束與封鎖法陣交錯。', uniqueSkill: { name: '紫蓮封界', desc: '地面生成延遲爆發的蓮形法陣。' } },
+
       // 第四章 · 盤絲嶺（11位）
       { id: 'second_sister', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '二姐', hp: 146000, atk: 94, speed: 254, atkFreq: 1.34, size: 1.08, archetype: 'spider_maiden', element: 'poison', fx: 'silk_web', accent: '#4ade80', secColor: '#166534', reward: 2850, unlockItem: 'venomous_sting_set', desc: '盤絲洞蛛精二姐，蛛腿疾刺與劇毒蛛網束縛。' },
       { id: 'elder_amourworm', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '琴螂仙', hp: 142000, atk: 92, speed: 235, atkFreq: 1.22, size: 1.16, archetype: 'mantis_bug', element: 'poison', fx: 'sonic_mantis', accent: '#86efac', secColor: '#3f6212', reward: 2800, unlockItem: 'elder_amourworm_spirit', desc: '高速聲波震盪與毒液噴射的巨型琴螂。' },
@@ -460,6 +504,11 @@
       { id: 'yellow_loong', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '小黃龍', hp: 198000, atk: 114, speed: 274, atkFreq: 1.54, size: 1.18, archetype: 'yellow_loong', element: 'thunder', fx: 'yellow_loong_spear', accent: '#fbbf24', secColor: '#38bdf8', reward: 4100, unlockItem: 'golden_lining', desc: '四瀆龍神之首，御雷飛天九連斬，擊敗領悟變身「金嵐」！' },
       { id: 'hundred_eyed_daoist', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '百眼魔君', hp: 194000, atk: 109, speed: 238, atkFreq: 1.16, size: 1.28, archetype: 'hundred_eyed', element: 'gold', fx: 'hundred_eyes', accent: '#eab308', secColor: '#713f12', reward: 3950, unlockItem: 'visionary_centipede_staff', desc: '黃花觀千眼蜈蚣道人，金光大陣與雷劍連斬。' },
 
+      { id: 'silkbone_matriarch', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '絲骨蛛母', hp: 174000, atk: 105, speed: 220, atkFreq: 1.12, size: 1.28, archetype: 'spider_queen', element: 'poison', fx: 'violet_web', accent: '#a3e635', secColor: '#3f6212', reward: 3450, unlockItem: 'silkbone_spider_gourd', desc: '【新增妖王】古洞蛛母以毒絲牽制並召出小蛛影。', uniqueSkill: { name: '千絲縛月', desc: '大範圍蛛網落下並延遲收束。' } },
+      { id: 'crimson_mantis_duelist', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '赤螳刀客', hp: 168000, atk: 102, speed: 278, atkFreq: 1.48, size: 1.08, archetype: 'emerald_mantis', element: 'blood', fx: 'emerald_scythes', accent: '#ef4444', secColor: '#7f1d1d', reward: 3300, unlockItem: 'crimson_mantis_blade', desc: '【新增妖王】雙刃螳妖以高速交叉斬與後撤突刺作戰。', uniqueSkill: { name: '赤影交刃', desc: '快速交錯斬擊後突進穿刺。' } },
+      { id: 'poison_mist_hermit', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '瘴霧隱士', hp: 182000, atk: 108, speed: 190, atkFreq: 0.94, size: 1.1, archetype: 'worm_daoist', element: 'poison', fx: 'worm_swords', accent: '#84cc16', secColor: '#365314', reward: 3600, unlockItem: 'poison_mist_armor', desc: '【新增妖王】隱居毒師以瘴霧與蟲劍守護山徑。', uniqueSkill: { name: '百蟲迷障', desc: '召喚毒霧並以蟲劍追擊。' } },
+      { id: 'moonweb_serpent', chapter: '第四章 · 盤絲嶺', chIdx: 4, name: '月網蛇姬', hp: 190000, atk: 110, speed: 245, atkFreq: 1.3, size: 1.16, archetype: 'serpent_scholar', element: 'ice', fx: 'serpent_water', accent: '#c4b5fd', secColor: '#4338ca', reward: 3850, unlockItem: 'moonweb_serpent_spirit', desc: '【新增妖王】蛇姬以冰絲劍氣與蛇影突襲。', uniqueSkill: { name: '寒絲蛇影', desc: '冰絲束縛後接蛇形劍氣。' } },
+
       // 第五章 · 火焰山（6位）
       { id: 'pale_axe_stalwart', chapter: '第五章 · 火焰山', chIdx: 5, name: '皓斧力士', hp: 175000, atk: 105, speed: 215, atkFreq: 0.94, size: 1.20, archetype: 'bull_axe', element: 'fire', fx: 'flame_axe', accent: '#fb923c', secColor: '#9a3412', reward: 3500, unlockItem: 'yin_yang_daoist_robe_set', desc: '牛魔王舊部，巨斧烈焰劈山與旋風斬。' },
       { id: 'crimson_silver_cart', chapter: '第五章 · 火焰山', chIdx: 5, name: '赤金戰車', hp: 184000, atk: 108, speed: 188, atkFreq: 0.78, size: 1.36, archetype: 'fire_chariot', element: 'fire', fx: 'fire_chariot', accent: '#ef4444', secColor: '#b45309', reward: 3650, unlockItem: 'blazing_karma_staff', desc: '五行銅輪戰車，巨臂重砸與噴射三昧真火。' },
@@ -468,6 +517,11 @@
       { id: 'yaksha_king', chapter: '第五章 · 火焰山', chIdx: 5, name: '夜叉王', hp: 220000, atk: 119, speed: 262, atkFreq: 1.40, size: 1.26, archetype: 'yaksha_king', element: 'blood', fx: 'yaksha_crimson_blades', accent: '#dc2626', secColor: '#450a0a', reward: 4500, unlockItem: 'yaksha_set', desc: '紅孩兒覺醒夜叉法相，雙臂化作血紅巨刃斬裂蒼穹！' },
       { id: 'bishui_beast', chapter: '第五章 · 火焰山', chIdx: 5, name: '璧水金睛獸', hp: 215000, atk: 117, speed: 268, atkFreq: 1.38, size: 1.30, archetype: 'bishui_beast', element: 'fire', fx: 'ice_fire_beast', accent: '#38bdf8', secColor: '#f97316', reward: 4400, unlockItem: 'bishui_beast_staff', desc: '隱於璧水洞的牛魔王神獸坐騎，冰火雙屬性狂暴猛撲！' },
 
+      { id: 'molten_ox_guard', chapter: '第五章 · 火焰山', chIdx: 5, name: '熔岩牛衛', hp: 205000, atk: 116, speed: 205, atkFreq: 0.98, size: 1.24, archetype: 'bull_axe', element: 'fire', fx: 'flame_axe', accent: '#f97316', secColor: '#7c2d12', reward: 4200, unlockItem: 'molten_ox_hammer', desc: '【新增妖王】熔岩牛衛以重斧火浪與蓄力劈砍攻擊。', uniqueSkill: { name: '熔火裂斬', desc: '重斧劈地後噴出扇形熔岩。' } },
+      { id: 'ashwheel_chariot', chapter: '第五章 · 火焰山', chIdx: 5, name: '燼輪戰車', hp: 218000, atk: 120, speed: 195, atkFreq: 0.88, size: 1.34, archetype: 'fire_chariot', element: 'fire', fx: 'fire_chariot', accent: '#fb7185', secColor: '#9a3412', reward: 4450, unlockItem: 'ashwheel_chariot_armor', desc: '【新增妖王】失控戰車以火輪碾壓與噴焰橫掃。', uniqueSkill: { name: '燼輪奔襲', desc: '沿場地衝行並留下短暫火道。' } },
+      { id: 'flamecrest_hawk', chapter: '第五章 · 火焰山', chIdx: 5, name: '焰冠鷹王', hp: 198000, atk: 114, speed: 282, atkFreq: 1.42, size: 1.14, archetype: 'four_kings', element: 'fire', fx: 'nezha_lotus', accent: '#fbbf24', secColor: '#9a3412', reward: 4050, unlockItem: 'flamecrest_hawk_spirit', desc: '【新增妖王】火羽鷹王高速俯衝，羽刃如雨落下。', uniqueSkill: { name: '百羽焚空', desc: '連續俯衝並散射火羽。' } },
+      { id: 'blackglass_oracle', chapter: '第五章 · 火焰山', chIdx: 5, name: '黑曜卜者', hp: 225000, atk: 122, speed: 215, atkFreq: 1.06, size: 1.12, archetype: 'yin_yang_keeper', element: 'purple', fx: 'yin_yang_fish', accent: '#a78bfa', secColor: '#312e81', reward: 4600, unlockItem: 'blackglass_oracle_charm', desc: '【新增妖王】掌管陰陽火脈的卜者，以黑白法球交替轟擊。', uniqueSkill: { name: '陰陽逆轉', desc: '黑白法球交錯追擊並形成爆裂區域。' } },
+
       // 第六章 · 花果山、隱藏終戰與三階段哪吒（8位）
       { id: 'supreme_inspector', chapter: '第六章 · 花果山', chIdx: 6, name: '王靈官', hp: 225000, atk: 120, speed: 268, atkFreq: 1.44, size: 1.15, archetype: 'inspector', element: 'fire', fx: 'wheel_inspector', accent: '#f59e0b', secColor: '#a855f7', reward: 4650, unlockItem: 'plantain_fan', desc: '天庭糾察靈官，風火雙輪踏空、金鞭與紫炎翼斬，擊敗領悟「芭蕉扇」！' },
       { id: 'cloudtreading_deer', chapter: '第六章 · 花果山', chIdx: 6, name: '步雲鹿', hp: 212000, atk: 115, speed: 254, atkFreq: 1.20, size: 1.26, archetype: 'celestial_deer', element: 'ice', fx: 'frost_deer', accent: '#bae6fd', secColor: '#f43f5e', reward: 4350, unlockItem: 'lotus_silk_set', desc: '花果山巨角瑞獸，踏雲奔馳掀起暴風雪與血毒龍捲。' },
@@ -475,14 +529,24 @@
       { id: 'giant_shigandang', chapter: '第六章 · 花果山', chIdx: 6, name: '大石敢當', hp: 255000, atk: 128, speed: 150, atkFreq: 0.56, size: 1.48, archetype: 'giant_colossus', element: 'earth', fx: 'ancient_colossus', accent: '#a8a29e', secColor: '#38bdf8', reward: 4850, unlockItem: 'dark_iron_staff', desc: '山嶽般龐大的遠古巨石神，攻速極緩但一拳毀天滅地。' },
       { id: 'erlang_shen', chapter: '第六章 · 梅山隱藏', chIdx: 6, name: '二郎顯聖真君', hp: 268000, atk: 129, speed: 278, atkFreq: 1.48, size: 1.15, archetype: 'erlang_shen', element: 'thunder', fx: 'erlang_third_eye', accent: '#38bdf8', secColor: '#facc15', reward: 5400, unlockItem: 'tri_point_double_edged_spear', desc: '三尖兩刃刀神威蓋世，天眼激光、飛劍萬道與劈山開天斧！' },
       { id: 'four_heavenly_kings', chapter: '第六章 · 法天象地', chIdx: 6, name: '四大天王·巨靈神威', hp: 278000, atk: 131, speed: 225, atkFreq: 1.04, size: 1.40, archetype: 'four_kings', element: 'gold', fx: 'four_kings', accent: '#fbbf24', secColor: '#38bdf8', reward: 5600, unlockItem: 'life_saving_strand', desc: '法天象地之戰，魔禮四將神兵輪番轟擊，擊敗領悟「救命毫毛」！' },
-      { id: 'great_sage', chapter: '第六章 · 水簾洞終戰', chIdx: 6, name: '大聖殘軀', hp: 290000, atk: 133, speed: 282, atkFreq: 1.50, size: 1.12, archetype: 'great_sage', element: 'gold', fx: 'great_sage_jingu', accent: '#fbbf24', secColor: '#ef4444', reward: 6200, unlockItem: 'jingubang', desc: '齊天大聖六根之念所化，四段蓄力劈棍與分身齊攻，擊敗獲得「如意金箍棒」！' },
+      { id: 'great_sage', chapter: '第六章 · 水簾洞終戰', chIdx: 6, name: '齊天大聖·孫悟空', hp: 290000, atk: 133, speed: 282, atkFreq: 1.50, size: 1.18, archetype: 'great_sage', element: 'gold', fx: 'great_sage_jingu', accent: '#fbbf24', secColor: '#ef4444', reward: 6200, unlockItem: 'jingubang', desc: '身披鎖子黃金甲、頭戴鳳翅紫金冠、腳踏藕絲步雲履，手持如意金箍棒。招式包含棍法連擊、蓄力重擊、旋棍護身與身外身法。擊敗獲得「如意金箍棒」！' },
       { id: 'nezha', chapter: '神話終極 · 三階段蓮花化身', chIdx: 6, name: '三壇海會大神·哪吒', hp: 340000, atk: 138, speed: 292, atkFreq: 1.58, size: 1.12, archetype: 'nezha', element: 'fire', fx: 'nezha_lotus', accent: '#fb7185', secColor: '#facc15', reward: 7800, unlockItem: 'fire_tipped_spear', phases: 3, desc: '【三階段終極頭目】一階風火輪與乾坤圈疾攻；66%進入二階「風火焚天」；33%覺醒三階「三頭六臂法天象地」與九龍神火雨！' },
+
+      { id: 'golden_cloud_lion', chapter: '第六章 · 花果山', chIdx: 6, name: '金雲獅王', hp: 238000, atk: 126, speed: 250, atkFreq: 1.22, size: 1.32, archetype: 'giant_wolf', element: 'gold', fx: 'giant_wolf_gale', accent: '#fbbf24', secColor: '#92400e', reward: 4900, unlockItem: 'golden_cloud_lion_staff', desc: '【新增妖王】踏雲獅王以風雷爪擊與咆哮震波作戰。', uniqueSkill: { name: '金雲震吼', desc: '咆哮形成擴散震波後飛撲。' } },
+      { id: 'heavenly_iron_guard', chapter: '第六章 · 花果山', chIdx: 6, name: '天鐵護法', hp: 252000, atk: 130, speed: 165, atkFreq: 0.72, size: 1.42, archetype: 'giant_colossus', element: 'earth', fx: 'ancient_colossus', accent: '#a8a29e', secColor: '#44403c', reward: 5200, unlockItem: 'heavenly_iron_guard_armor', desc: '【新增妖王】天鐵巨衛以重拳與鐵壁防禦鎮守山門。', uniqueSkill: { name: '天鐵落岳', desc: '雙拳重擊地面引發多段震盪。' } },
+      { id: 'cloudsea_dragonling', chapter: '第六章 · 花果山', chIdx: 6, name: '雲海幼龍', hp: 246000, atk: 128, speed: 270, atkFreq: 1.34, size: 1.22, archetype: 'eastern_loong', element: 'thunder', fx: 'red_thunder', accent: '#38bdf8', secColor: '#1d4ed8', reward: 5100, unlockItem: 'cloudsea_dragon_gourd', desc: '【新增妖王】幼龍御雲喚雷，以龍尾橫掃與雷息追擊。', uniqueSkill: { name: '雲雷吐息', desc: '短暫蓄力後吐出追蹤雷息。' } },
+      { id: 'celestial_mirror_sage', chapter: '第六章 · 花果山', chIdx: 6, name: '照天鏡君', hp: 265000, atk: 132, speed: 230, atkFreq: 1.16, size: 1.12, archetype: 'star_lady', element: 'gold', fx: 'star_thunder_blade', accent: '#fde68a', secColor: '#854d0e', reward: 5500, unlockItem: 'celestial_mirror_spirit', desc: '【新增妖王】鏡君以星刃與鏡像分身混淆對手。', uniqueSkill: { name: '鏡影七星', desc: '召出鏡像同步斬擊。' } },
 
       // 第七章 · 自創太古神話秘境（4位原創頭目）
       { id: 'yuanhong_ape', chapter: '第七章 · 自創太古秘境', chIdx: 7, name: '通臂猿猴·袁洪', hp: 310000, atk: 136, speed: 276, atkFreq: 1.44, size: 1.20, archetype: 'yuanhong', element: 'earth', fx: 'yuanhong_mountain', accent: '#f59e0b', secColor: '#e2e8f0', reward: 6800, unlockItem: 'astral_staff', desc: '【自創妖王】混世四猴之一，拿日月縮千山，擎天白玉柱鎮壓八荒！' },
       { id: 'six_eared_macaque', chapter: '第七章 · 自創太古秘境', chIdx: 7, name: '六耳獼猴·宿命心魔', hp: 325000, atk: 140, speed: 298, atkFreq: 1.68, size: 1.12, archetype: 'six_eared', element: 'purple', fx: 'six_eared_shadow', accent: '#c084fc', secColor: '#1e1b4b', reward: 7500, unlockItem: 'six_eared_rod', desc: '【自創妖王】善聆音能察理，隨心鐵桿兵與無相幻影分身，攻速冠絕三界！' },
       { id: 'zhulong_dragon', chapter: '第七章 · 自創太古秘境', chIdx: 7, name: '九幽燭龍·銜燭之神', hp: 355000, atk: 144, speed: 262, atkFreq: 1.36, size: 1.38, archetype: 'zhulong', element: 'fire', fx: 'zhulong_yin_yang', accent: '#38bdf8', secColor: '#f97316', reward: 8200, unlockItem: 'zhulong_halberd', desc: '【自創妖王】睜眼為晝、閉眼為夜，冰火極光吐息焚盡九幽！' },
       { id: 'pangu_remnant', chapter: '第七章 · 自創創世終戰', chIdx: 7, name: '太古開天·盤古殘念', hp: 385000, atk: 148, speed: 272, atkFreq: 1.42, size: 1.40, archetype: 'pangu', element: 'gold', fx: 'pangu_creation', accent: '#fde047', secColor: '#38bdf8', reward: 9800, unlockItem: 'pangu_sky_splitter', phases: 3, desc: '【三階段自創創世終極】一階混沌巨斧劈山；66%二階「陰陽清濁分」；33%三階「創世開天法相」降下混沌天雷柱！' }
+,
+      { id: 'ancient_kirin_warlord', chapter: '第七章 · 自創太古秘境', chIdx: 7, name: '太古麒麟戰尊', hp: 338000, atk: 146, speed: 245, atkFreq: 1.18, size: 1.34, archetype: 'stone_colossus', element: 'earth', fx: 'colossus_quake', accent: '#34d399', secColor: '#065f46', reward: 7600, unlockItem: 'ancient_kirin_staff', desc: '【新增妖王】麒麟戰尊以踏界震波與碧玉角擊守關。', uniqueSkill: { name: '麒麟踏界', desc: '連續踏地召出碧玉尖峰。' } },
+      { id: 'abyssal_fox_shaman', chapter: '第七章 · 自創太古秘境', chIdx: 7, name: '九幽狐巫', hp: 326000, atk: 142, speed: 280, atkFreq: 1.42, size: 1.18, archetype: 'giant_wolf', element: 'purple', fx: 'wolf_fire', accent: '#c084fc', secColor: '#581c87', reward: 7300, unlockItem: 'abyssal_fox_armor', desc: '【新增妖王】九尾狐巫操縱幽火幻影，快速突襲並施放狐火。', uniqueSkill: { name: '九影幽狐', desc: '多重狐影交錯突襲。' } },
+      { id: 'primordial_tide_dragon', chapter: '第七章 · 自創太古秘境', chIdx: 7, name: '太初潮龍', hp: 365000, atk: 150, speed: 255, atkFreq: 1.28, size: 1.42, archetype: 'zhulong', element: 'water', fx: 'zhulong_yin_yang', accent: '#38bdf8', secColor: '#0c4a6e', reward: 8500, unlockItem: 'primordial_tide_gourd', desc: '【新增妖王】太初潮龍翻動九幽潮汐，以龍息與水幕重擊。', uniqueSkill: { name: '滄海倒懸', desc: '召喚水幕推進並落下龍息。' } },
+      { id: 'chaos_gate_keeper', chapter: '第七章 · 自創太古秘境', chIdx: 7, name: '混沌門神', hp: 398000, atk: 154, speed: 220, atkFreq: 1.12, size: 1.46, archetype: 'pangu', element: 'purple', fx: 'pangu_creation', accent: '#c4b5fd', secColor: '#312e81', reward: 9200, unlockItem: 'chaos_gate_spirit', desc: '【新增妖王】守護創世門扉的巨神，揮斧引發混沌裂隙。', uniqueSkill: { name: '混沌斷界', desc: '重斧劈出延遲爆發的裂隙。' } }
       ,
       { id: 'jade_mantis', chapter: '第八章 · 幽篁秘境', chIdx: 8, name: '碧玉螳皇', hp: 165000, atk: 92, speed: 285, atkFreq: 1.48, size: 1.08, archetype: 'tiger_swordsman', element: 'wind', fx: 'wind_katana', accent: '#86efac', secColor: '#166534', reward: 2600, unlockItem: 'jade_mantis_staff', desc: '【自創妖王·普通】身形迅捷，連斬頻繁，但氣血偏低。擊敗獲得碧玉螳皇刃。' },
       { id: 'thunder_tortoise', chapter: '第八章 · 幽篁秘境', chIdx: 8, name: '鎮海雷龜', hp: 295000, atk: 108, speed: 145, atkFreq: 0.72, size: 1.42, archetype: 'stone_colossus', element: 'thunder', fx: 'colossus_quake', accent: '#38bdf8', secColor: '#1e40af', reward: 5200, unlockItem: 'thunder_tortoise_armor', desc: '【自創妖王·困難】厚甲高血量，攻勢緩慢但震地威力驚人。' },
@@ -495,7 +559,66 @@
       { id: 'iron_peak_giant', chapter: '第九章 · 萬象妖域', chIdx: 9, name: '鐵嶽巨靈神', hp: 390000, atk: 128, speed: 142, atkFreq: 0.68, size: 1.48, archetype: 'giant_colossus', element: 'earth', fx: 'ancient_colossus', accent: '#a8a29e', secColor: '#78350f', reward: 6500, unlockItem: 'iron_peak_armor', desc: '【自創妖王·困難】山岳化身，移動緩慢但重擊範圍大、耐久極高。' },
       { id: 'starfall_sage', chapter: '第九章 · 萬象妖域', chIdx: 9, name: '墜星道人', hp: 365000, atk: 145, speed: 252, atkFreq: 1.34, size: 1.12, archetype: 'star_lady', element: 'thunder', fx: 'star_thunder_blade', accent: '#c4b5fd', secColor: '#1d4ed8', reward: 7800, unlockItem: 'starfall_spirit', desc: '【自創妖王·菁英】召引星雷與幻劍連斬，攻守均衡且招式多變。' },
       { id: 'primordial_dragon_emperor', chapter: '第九章 · 萬象妖域', chIdx: 9, name: '太初龍帝', hp: 560000, atk: 172, speed: 268, atkFreq: 1.48, size: 1.46, archetype: 'zhulong', element: 'thunder', fx: 'zhulong_yin_yang', accent: '#fde047', secColor: '#2563eb', reward: 12800, unlockItem: 'primordial_dragon_gourd', phases: 3, desc: '【自創妖王·神話終極】三階段龍帝，雷霆、寒潮與混沌龍息輪番降臨，極高血量與攻擊。' },
-      { id: 'immortal_phoenix', chapter: '第十章 · 不死神域', chIdx: 10, name: '不死鳳凰·涅槃天尊', hp: 880000, atk: 198, speed: 292, atkFreq: 1.62, size: 1.52, archetype: 'nezha', element: 'fire', fx: 'nezha_lotus', accent: '#fb923c', secColor: '#fef08a', reward: 22000, unlockItem: 'phoenix_sunfire_staff', phases: 3, desc: '【最強終極妖王】不死神鳥浴火重生，三階段覺醒：赤焰羽刃、九天鳳火、永恆涅槃。擊敗後取得整套鳳凰神裝！' }
+      { id: 'immortal_phoenix', chapter: '第十章 · 不死神域', chIdx: 10, name: '不死鳳凰·涅槃天尊', hp: 880000, atk: 198, speed: 292, atkFreq: 1.62, size: 1.52, archetype: 'phoenix', element: 'fire', fx: 'nezha_lotus', accent: '#fb923c', secColor: '#fef08a', reward: 22000, unlockItem: 'phoenix_sunfire_staff', phases: 3, desc: '【最強終極妖王】不死神鳥浴火重生，三階段覺醒：赤焰羽刃、九天鳳火、永恆涅槃。擊敗後取得整套鳳凰神裝！' }
+    ,
+      { id: 'hidden_gold_armored_rhino', chapter: '隱藏秘境 · 伏虎古道', chIdx: 10, name: '金甲犀尊', hp: 760000, atk: 188, speed: 205, atkFreq: 1.12, size: 1.48, archetype: 'giant_colossus', element: 'earth', fx: 'axe_earth', accent: '#facc15', secColor: '#92400e', reward: 16500, unlockItem: 'golden_rhino_spirit', phases: 2, desc: '【新增隱藏妖王】披覆古金甲的巨犀，擅長衝鋒、震地與連續頂撞。' },
+      { id: 'hidden_ice_lotus_demon', chapter: '隱藏秘境 · 寒潭', chIdx: 10, name: '寒潭蓮妖', hp: 690000, atk: 176, speed: 230, atkFreq: 1.30, size: 1.22, archetype: 'star_lady', element: 'ice', fx: 'viper_talisman', accent: '#7dd3fc', secColor: '#c4b5fd', reward: 15200, unlockItem: 'frost_lotus_spirit', phases: 2, desc: '【新增隱藏妖王】以冰蓮幻境困敵，施展寒潮與冰刺追擊。' },
+      { id: 'hidden_ashen_dragon', chapter: '隱藏秘境 · 灰燼天門', chIdx: 10, name: '灰燼燭龍', hp: 920000, atk: 215, speed: 250, atkFreq: 1.42, size: 1.58, archetype: 'zhulong', element: 'fire', fx: 'wolf_fire', accent: '#fb7185', secColor: '#7f1d1d', reward: 21000, unlockItem: 'ashen_dragon_staff', phases: 3, desc: '【新增隱藏妖王】沉睡於灰燼天門的古龍，三階段釋放焚風、龍息與烈焰天隕。' },
+      { id: 'hidden_void_monk', chapter: '隱藏秘境 · 無相禪院', chIdx: 10, name: '無相禪師', hp: 810000, atk: 202, speed: 268, atkFreq: 1.48, size: 1.18, archetype: 'golden_monk', element: 'purple', fx: 'viper_talisman', accent: '#c084fc', secColor: '#581c87', reward: 18800, unlockItem: 'void_monk_spirit', phases: 2, desc: '【新增隱藏妖王】精通幻身與反制的古寺高僧，能以幻影連擊封鎖退路。' },
+      { id: 'hidden_thunder_tortoise', chapter: '隱藏秘境 · 雷澤', chIdx: 10, name: '雷澤玄龜', hp: 1050000, atk: 224, speed: 150, atkFreq: 0.92, size: 1.72, archetype: 'stone_colossus', element: 'thunder', fx: 'giant_wolf_gale', accent: '#38bdf8', secColor: '#1d4ed8', reward: 23500, unlockItem: 'thunder_tortoise_gourd', phases: 3, desc: '【新增隱藏妖王】背負雷池的遠古玄龜，以雷柱、電網與龜甲震擊守護秘境。' },
+      { id: 'hidden_bone_empress', chapter: '隱藏秘境 · 白骨宮', chIdx: 10, name: '白骨女帝', hp: 980000, atk: 218, speed: 276, atkFreq: 1.56, size: 1.26, archetype: 'spider_queen', element: 'blood', fx: 'frog_venom', accent: '#e5e7eb', secColor: '#9f1239', reward: 22800, unlockItem: 'bone_empress_armor', phases: 3, desc: '【新增隱藏妖王】白骨化形的女帝，召喚骨刃、血霧與骸骨侍從。' },
+      { id: 'hidden_sun_eater', chapter: '隱藏秘境 · 日蝕祭壇', chIdx: 10, name: '吞日金烏', hp: 1180000, atk: 236, speed: 290, atkFreq: 1.62, size: 1.44, archetype: 'four_kings', element: 'fire', fx: 'nezha_lotus', accent: '#f97316', secColor: '#fef08a', reward: 26000, unlockItem: 'sun_eater_relic', phases: 3, desc: '【新增隱藏妖王】日蝕中現身的神鳥，展開灼日羽刃與焚天俯衝。' },
+      { id: 'hidden_chaos_lord', chapter: '隱藏秘境 · 混沌盡頭', chIdx: 10, name: '混沌無極尊', hp: 1450000, atk: 258, speed: 282, atkFreq: 1.68, size: 1.66, archetype: 'pangu', element: 'purple', fx: 'giant_wolf_gale', accent: '#a78bfa', secColor: '#312e81', reward: 32000, unlockItem: 'chaos_heart_curio', phases: 3, desc: '【新增終極隱藏妖王】混沌本源化身，三階段扭曲時空、召來天隕並釋放歸墟震波。' },
+
+      // 新增妖王：幽篁秘境、萬象妖域與不死神域
+      { id: 'jade_qilin', chapter: '第八章 · 幽篁秘境', chIdx: 8, name: '碧玉麒麟尊', hp: 248000, atk: 132, speed: 238, atkFreq: 1.18, size: 1.30, archetype: 'stone_colossus', element: 'earth', fx: 'colossus_quake', accent: '#34d399', secColor: '#065f46', reward: 16800, unlockItem: 'jade_qilin_spirit', desc: '鎮守幽篁秘境的瑞獸墮入妖道，踏地喚起碧玉地脈與震天蹄影。', uniqueSkill: { name: '麒麟踏界', desc: '連續踏地召出碧玉尖峰。' } },
+      { id: 'moon_devourer', chapter: '第八章 · 幽篁秘境', chIdx: 8, name: '吞月天蟾', hp: 262000, atk: 138, speed: 220, atkFreq: 1.02, size: 1.34, archetype: 'giant_frog', element: 'ice', fx: 'blizzard_bat', accent: '#a5b4fc', secColor: '#312e81', reward: 17600, unlockItem: 'moon_eater_spirit', desc: '吞吐月華的古蟾，吐息凝成寒月冰潮。', uniqueSkill: { name: '蝕月寒潮', desc: '寒月吐息與冰環追擊。' } },
+      { id: 'void_monk', chapter: '第八章 · 幽篁秘境', chIdx: 8, name: '無相禪師', hp: 275000, atk: 145, speed: 245, atkFreq: 1.24, size: 1.18, archetype: 'bound_monk', element: 'purple', fx: 'lotus_beam', accent: '#c4b5fd', secColor: '#5b21b6', reward: 18800, unlockItem: 'void_monk_spirit', desc: '以幻身與掌陣守護秘境的古寺禪師。', uniqueSkill: { name: '萬相掌陣', desc: '幻影分身連環掌擊。' } },
+      { id: 'golden_rhino', chapter: '第九章 · 萬象妖域', chIdx: 9, name: '金甲犀尊', hp: 292000, atk: 152, speed: 252, atkFreq: 1.30, size: 1.42, archetype: 'stone_golem', element: 'gold', fx: 'stone_pillar', accent: '#facc15', secColor: '#92400e', reward: 19800, unlockItem: 'golden_rhino_spirit', desc: '披覆天金甲片的巨犀，衝鋒可撞碎山岳。', uniqueSkill: { name: '金甲裂岳', desc: '高速衝鋒後引發地裂。' } },
+      { id: 'frost_lotus_queen', chapter: '第九章 · 萬象妖域', chIdx: 9, name: '寒潭蓮妖后', hp: 305000, atk: 158, speed: 235, atkFreq: 1.16, size: 1.25, archetype: 'spider_queen', element: 'ice', fx: 'violet_web', accent: '#67e8f9', secColor: '#155e75', reward: 20800, unlockItem: 'frost_lotus_spirit', desc: '寒潭深處的蓮妖后，以冰藤與霜華封鎖戰場。', uniqueSkill: { name: '冰蓮葬界', desc: '冰藤纏縛並落下寒蓮冰刺。' } },
+      { id: 'ashen_dragon', chapter: '第九章 · 萬象妖域', chIdx: 9, name: '灰燼燭龍', hp: 328000, atk: 166, speed: 260, atkFreq: 1.28, size: 1.46, archetype: 'eastern_loong', element: 'fire', fx: 'bear_inferno', accent: '#fb923c', secColor: '#7c2d12', reward: 22500, unlockItem: 'ashen_dragon_spirit', desc: '自灰燼中甦醒的古龍，吐息焚盡山河。', uniqueSkill: { name: '燼火龍息', desc: '持續龍息與火焰爆發。' } },
+      { id: 'chaos_origin', chapter: '第十章 · 不死神域', chIdx: 10, name: '混沌無極尊', hp: 388000, atk: 182, speed: 268, atkFreq: 1.36, size: 1.52, archetype: 'stone_colossus', element: 'purple', fx: 'colossus_quake', accent: '#e9d5ff', secColor: '#581c87', reward: 28800, unlockItem: 'chaos_origin_spirit', desc: '混沌初開前的無名神祇，身軀流轉萬象本源。', uniqueSkill: { name: '無極歸墟', desc: '混沌震波席捲全場。' } },
+      { id: 'sun_eater', chapter: '第十章 · 不死神域', chIdx: 10, name: '吞日金烏', hp: 420000, atk: 196, speed: 275, atkFreq: 1.42, size: 1.38, archetype: 'wind_general', element: 'fire', fx: 'wolf_fire', accent: '#fbbf24', secColor: '#991b1b', reward: 32000, unlockItem: 'sun_eater_feather', desc: '浴日而生的三足神鳥，金焰羽刃如流星墜落。', uniqueSkill: { name: '焚天日蝕', desc: '展翼散射金焰並俯衝焚燒。' } }
+,
+      { id: 'jade_dragon_sovereign', chapter: '第十一章 · 太初天境', chIdx: 11, name: '太初青龍帝', hp: 452000, atk: 205, speed: 272, atkFreq: 1.34, size: 1.48, archetype: 'eastern_loong', element: 'thunder', fx: 'sky_loong_lightning', accent: '#22d3ee', secColor: '#164e63', reward: 35000, unlockItem: 'primordial_dragon_spirit', desc: '盤踞太初天境的龍帝，雷霆龍息與九天落雷交錯。', uniqueSkill: { name: '九霄龍劫', desc: '召喚雷雲後連續降下龍形天雷。' } },
+      { id: 'white_bone_empress', chapter: '第十一章 · 太初天境', chIdx: 11, name: '白骨女帝', hp: 438000, atk: 198, speed: 258, atkFreq: 1.28, size: 1.34, archetype: 'golden_monk', element: 'ice', fx: 'golden_bell', accent: '#e2e8f0', secColor: '#64748b', reward: 33800, unlockItem: 'bone_empress_armor', desc: '白骨王庭的至高女帝，揮手召來骨刃風暴與幽寒鬼火。', uniqueSkill: { name: '森羅白骨界', desc: '骨刺自地底突起並形成環形斬擊。' } },
+      { id: 'thunder_sea_tortoise', chapter: '第十一章 · 太初天境', chIdx: 11, name: '鎮海雷龜', hp: 468000, atk: 190, speed: 188, atkFreq: 0.92, size: 1.62, archetype: 'stone_colossus', element: 'thunder', fx: 'colossus_quake', accent: '#38bdf8', secColor: '#1e40af', reward: 36200, unlockItem: 'thunder_tortoise_armor', desc: '背負雷澤古碑的巨龜，龜甲反震並引動海潮雷柱。', uniqueSkill: { name: '雷澤鎮海', desc: '召出雷柱與大範圍潮汐震波。' } },
+      { id: 'nine_tail_fox_king', chapter: '第十一章 · 太初天境', chIdx: 11, name: '九尾狐君', hp: 426000, atk: 202, speed: 286, atkFreq: 1.48, size: 1.26, archetype: 'feral_tiger', element: 'fire', fx: 'berserk_tiger', accent: '#fb923c', secColor: '#9a3412', reward: 33000, unlockItem: 'ember_fox_spirit', desc: '九尾靈狐化作人形妖君，幻影火狐與赤焰尾刃交替襲來。', uniqueSkill: { name: '九尾焚心', desc: '九道狐影同時突襲並留下火焰軌跡。' } },
+      { id: 'starfall_immortal', chapter: '第十一章 · 太初天境', chIdx: 11, name: '墜星仙尊', hp: 482000, atk: 212, speed: 246, atkFreq: 1.18, size: 1.30, archetype: 'star_lady', element: 'thunder', fx: 'star_thunder_blade', accent: '#c4b5fd', secColor: '#6d28d9', reward: 38000, unlockItem: 'starfall_spirit', desc: '掌管星宿的墜星仙尊，以星雷劍陣封鎖整座戰場。', uniqueSkill: { name: '萬星隕劫', desc: '召喚星辰連環墜落並引爆雷光。' } },
+      { id: 'iron_peak_ancestor', chapter: '第十一章 · 太初天境', chIdx: 11, name: '鐵嶽祖神', hp: 510000, atk: 218, speed: 204, atkFreq: 0.98, size: 1.68, archetype: 'stone_colossus', element: 'earth', fx: 'colossus_quake', accent: '#a8a29e', secColor: '#44403c', reward: 39500, unlockItem: 'iron_peak_spirit', desc: '萬山之祖凝聚而成的巨靈，揮拳便使山脈崩塌。', uniqueSkill: { name: '萬岳歸宗', desc: '連續重拳引發多重地裂與落石。' } },
+      { id: 'nether_flame_king', chapter: '第十一章 · 太初天境', chIdx: 11, name: '九幽冥焰王', hp: 458000, atk: 210, speed: 264, atkFreq: 1.32, size: 1.42, archetype: 'wind_sage', element: 'fire', fx: 'samadhi_sandstorm', accent: '#f97316', secColor: '#7f1d1d', reward: 36800, unlockItem: 'phoenix_immortal_spirit', desc: '九幽火海的統御者，黑焰與冥火交織成吞噬萬物的風暴。', uniqueSkill: { name: '九幽焚城', desc: '釋放黑焰旋風並在地面留下持續燃燒的火域。' } },
+      { id: 'heavenly_lotus_goddess', chapter: '第十一章 · 太初天境', chIdx: 11, name: '天池蓮華神女', hp: 442000, atk: 196, speed: 252, atkFreq: 1.22, size: 1.28, archetype: 'lotus_eye', element: 'ice', fx: 'lotus_beam', accent: '#f0abfc', secColor: '#86198f', reward: 34200, unlockItem: 'lotus_empress_spirit', desc: '天池蓮台化身的神女，冰蓮光束與花瓣劍雨交織。', uniqueSkill: { name: '萬蓮朝聖', desc: '綻放冰蓮法陣並射出追蹤花刃。' } },
+      { id: 'chaos_phoenix', chapter: '第十一章 · 太初天境', chIdx: 11, name: '混沌鳳皇', hp: 535000, atk: 225, speed: 292, atkFreq: 1.50, size: 1.50, archetype: 'wind_general', element: 'fire', fx: 'wolf_fire', accent: '#fda4af', secColor: '#9f1239', reward: 42000, unlockItem: 'phoenix_immortal_spirit', desc: '自混沌火種中誕生的鳳皇，涅槃烈焰席捲九重天。', uniqueSkill: { name: '混沌涅槃', desc: '振翼散射火羽，隨後化作烈焰流星俯衝。' } },
+      { id: 'heavenly_dao_ancestor', chapter: '第十一章 · 太初天境', chIdx: 11, name: '開天道祖', hp: 620000, atk: 238, speed: 238, atkFreq: 1.20, size: 1.72, archetype: 'stone_colossus', element: 'purple', fx: 'colossus_quake', accent: '#e9d5ff', secColor: '#581c87', reward: 50000, unlockItem: 'pangu_axe_spirit', desc: '太初混沌孕育的終極道祖，掌握開天闢地與萬法歸一之力。', uniqueSkill: { name: '一斧開天', desc: '蓄勢後斬出混沌巨刃，形成全場震盪。' } },
+      { id: 'mh_14', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '雌火龍', hp: 330000, atk: 138, speed: 286, atkFreq: 1.04, size: 1.39, archetype: 'eastern_loong', element: 'poison', fx: 'viper_talisman', accent: '#86efac', secColor: '#166534', reward: 30000, unlockItem: 'mh_weapon_14', phases: 2, desc: '魔物獵人聯動妖王「雌火龍」（Rathian）。擅長天嵐震波與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '天嵐震波', desc: '天嵐震波：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_13', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '火龍', hp: 354500, atk: 145, speed: 270, atkFreq: 0.94, size: 1.32, archetype: 'eastern_loong', element: 'fire', fx: 'wolf_fire', accent: '#ef4444', secColor: '#991b1b', reward: 31250, unlockItem: 'mh_weapon_13', phases: 2, desc: '魔物獵人聯動妖王「火龍」（Rathalos）。擅長狂風掃擊與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '狂風掃擊', desc: '狂風掃擊：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_15', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '迅龍', hp: 379000, atk: 152, speed: 190, atkFreq: 1.15, size: 1.46, archetype: 'giant_wolf', element: 'wind', fx: 'giant_wolf_gale', accent: '#64748b', secColor: '#1e293b', reward: 32500, unlockItem: 'mh_weapon_15', phases: 2, desc: '魔物獵人聯動妖王「迅龍」（Nargacuga）。擅長爆炎連斬與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '爆炎連斬', desc: '爆炎連斬：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_16', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '泡狐龍', hp: 403500, atk: 159, speed: 206, atkFreq: 1.25, size: 1.18, archetype: 'eastern_loong', element: 'water', fx: 'serpent_water', accent: '#f9a8d4', secColor: '#be185d', reward: 33750, unlockItem: 'mh_weapon_16', phases: 2, desc: '魔物獵人聯動妖王「泡狐龍」（Mizutsune）。擅長龍血突襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '龍血突襲', desc: '龍血突襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_17', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '雷狼龍', hp: 428000, atk: 166, speed: 222, atkFreq: 1.36, size: 1.25, archetype: 'giant_wolf', element: 'thunder', fx: 'sky_loong_lightning', accent: '#fde047', secColor: '#1d4ed8', reward: 35000, unlockItem: 'mh_weapon_17', phases: 2, desc: '魔物獵人聯動妖王「雷狼龍」（Zinogre）。擅長彗星俯衝與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '彗星俯衝', desc: '彗星俯衝：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_19', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '電龍', hp: 452500, atk: 173, speed: 254, atkFreq: 0.94, size: 1.39, archetype: 'eastern_loong', element: 'thunder', fx: 'sky_loong_lightning', accent: '#a3e635', secColor: '#166534', reward: 36250, unlockItem: 'mh_weapon_19', phases: 2, desc: '魔物獵人聯動妖王「電龍」（Astalos）。擅長毒霧環襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '毒霧環襲', desc: '毒霧環襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_18', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '斬龍', hp: 477000, atk: 180, speed: 238, atkFreq: 1.46, size: 1.32, archetype: 'tiger_warrior', element: 'fire', fx: 'wolf_fire', accent: '#fb7185', secColor: '#991b1b', reward: 37500, unlockItem: 'mh_weapon_18', phases: 2, desc: '魔物獵人聯動妖王「斬龍」（Glavenus）。擅長雷光震地與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '雷光震地', desc: '雷光震地：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_01', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '怨虎龍', hp: 501500, atk: 187, speed: 190, atkFreq: 0.94, size: 1.18, archetype: 'giant_wolf', element: 'fire', fx: 'wolf_fire', accent: '#a78bfa', secColor: '#7c3aed', reward: 38750, unlockItem: 'mh_weapon_01', phases: 2, desc: '魔物獵人聯動妖王「怨虎龍」（Magnamalo）。擅長爆炎連斬與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '爆炎連斬', desc: '爆炎連斬：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_11', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '爆鱗龍', hp: 526000, atk: 194, speed: 238, atkFreq: 1.36, size: 1.18, archetype: 'eastern_loong', element: 'fire', fx: 'wolf_fire', accent: '#fb923c', secColor: '#9a3412', reward: 40000, unlockItem: 'mh_weapon_11', phases: 2, desc: '魔物獵人聯動妖王「爆鱗龍」（Bazelgeuse）。擅長雷光震地與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '雷光震地', desc: '雷光震地：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_09', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '恐暴龍', hp: 550500, atk: 201, speed: 206, atkFreq: 1.15, size: 1.39, archetype: 'giant_bear', element: 'poison', fx: 'viper_talisman', accent: '#84cc16', secColor: '#365314', reward: 41250, unlockItem: 'mh_weapon_09', phases: 2, desc: '魔物獵人聯動妖王「恐暴龍」（Deviljho）。擅長龍血突襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '龍血突襲', desc: '龍血突襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_07', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '金獅子', hp: 575000, atk: 208, speed: 286, atkFreq: 0.94, size: 1.25, archetype: 'giant_bear', element: 'thunder', fx: 'sky_loong_lightning', accent: '#facc15', secColor: '#92400e', reward: 42500, unlockItem: 'mh_weapon_07', phases: 2, desc: '魔物獵人聯動妖王「金獅子」（Rajang）。擅長天嵐震波與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '天嵐震波', desc: '天嵐震波：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_20', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '霞龍', hp: 599500, atk: 215, speed: 270, atkFreq: 1.04, size: 1.46, archetype: 'serpent_scholar', element: 'poison', fx: 'viper_talisman', accent: '#c4b5fd', secColor: '#6d28d9', reward: 43750, unlockItem: 'mh_weapon_20', phases: 3, desc: '魔物獵人聯動妖王「霞龍」（Chameleos）。擅長狂風掃擊與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '狂風掃擊', desc: '狂風掃擊：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_22', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '鋼龍', hp: 624000, atk: 222, speed: 190, atkFreq: 1.25, size: 1.25, archetype: 'eastern_loong', element: 'ice', fx: 'viper_talisman', accent: '#bae6fd', secColor: '#475569', reward: 45000, unlockItem: 'mh_weapon_22', phases: 3, desc: '魔物獵人聯動妖王「鋼龍」（Kushala Daora）。擅長爆炎連斬與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '爆炎連斬', desc: '爆炎連斬：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_21', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '炎王龍', hp: 648500, atk: 229, speed: 286, atkFreq: 1.15, size: 1.18, archetype: 'giant_bear', element: 'fire', fx: 'wolf_fire', accent: '#fbbf24', secColor: '#b91c1c', reward: 46250, unlockItem: 'mh_weapon_21', phases: 3, desc: '魔物獵人聯動妖王「炎王龍」（Teostra）。擅長天嵐震波與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '天嵐震波', desc: '天嵐震波：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_03', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '爵銀龍', hp: 673000, atk: 236, speed: 222, atkFreq: 1.15, size: 1.32, archetype: 'eastern_loong', element: 'blood', fx: 'viper_talisman', accent: '#c4b5fd', secColor: '#7e22ce', reward: 47500, unlockItem: 'mh_weapon_03', phases: 2, desc: '魔物獵人聯動妖王「爵銀龍」（Malzeno）。擅長彗星俯衝與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '彗星俯衝', desc: '彗星俯衝：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_05', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '天彗龍', hp: 697500, atk: 243, speed: 254, atkFreq: 1.36, size: 1.46, archetype: 'white_sky_loong', element: 'thunder', fx: 'sky_loong_lightning', accent: '#fca5a5', secColor: '#dc2626', reward: 48750, unlockItem: 'mh_weapon_05', phases: 2, desc: '魔物獵人聯動妖王「天彗龍」（Valstrax）。擅長毒霧環襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '毒霧環襲', desc: '毒霧環襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_12', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '紅蓮爆鱗龍', hp: 722000, atk: 250, speed: 254, atkFreq: 1.46, size: 1.25, archetype: 'eastern_loong', element: 'fire', fx: 'wolf_fire', accent: '#f97316', secColor: '#7c2d12', reward: 50000, unlockItem: 'mh_weapon_12', phases: 2, desc: '魔物獵人聯動妖王「紅蓮爆鱗龍」（Seething Bazelgeuse）。擅長毒霧環襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '毒霧環襲', desc: '毒霧環襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_10', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '怒嗆恐暴龍', hp: 746500, atk: 257, speed: 222, atkFreq: 1.25, size: 1.46, archetype: 'giant_bear', element: 'fire', fx: 'wolf_fire', accent: '#ef4444', secColor: '#7f1d1d', reward: 51250, unlockItem: 'mh_weapon_10', phases: 2, desc: '魔物獵人聯動妖王「怒嗆恐暴龍」（Savage Deviljho）。擅長彗星俯衝與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '彗星俯衝', desc: '彗星俯衝：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_08', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '激昂金獅子', hp: 771000, atk: 264, speed: 190, atkFreq: 1.04, size: 1.32, archetype: 'giant_bear', element: 'thunder', fx: 'sky_loong_lightning', accent: '#fde047', secColor: '#b45309', reward: 52500, unlockItem: 'mh_weapon_08', phases: 2, desc: '魔物獵人聯動妖王「激昂金獅子」（Furious Rajang）。擅長爆炎連斬與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '爆炎連斬', desc: '爆炎連斬：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_02', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '嗟怨轟天怨虎龍', hp: 795500, atk: 271, speed: 206, atkFreq: 1.04, size: 1.25, archetype: 'giant_wolf', element: 'fire', fx: 'wolf_fire', accent: '#fb7185', secColor: '#7f1d1d', reward: 53750, unlockItem: 'mh_weapon_02', phases: 2, desc: '魔物獵人聯動妖王「嗟怨轟天怨虎龍」（Scorned Magnamalo）。擅長龍血突襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '龍血突襲', desc: '龍血突襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_06', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '秘紅赫耀天彗龍', hp: 820000, atk: 278, speed: 270, atkFreq: 1.46, size: 1.18, archetype: 'white_sky_loong', element: 'thunder', fx: 'sky_loong_lightning', accent: '#ef4444', secColor: '#7f1d1d', reward: 55000, unlockItem: 'mh_weapon_06', phases: 2, desc: '魔物獵人聯動妖王「秘紅赫耀天彗龍」（Crimson Glow Valstrax）。擅長狂風掃擊與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '狂風掃擊', desc: '狂風掃擊：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_04', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '原初爵銀龍', hp: 844500, atk: 285, speed: 238, atkFreq: 1.25, size: 1.39, archetype: 'eastern_loong', element: 'blood', fx: 'viper_talisman', accent: '#f5d0fe', secColor: '#9f1239', reward: 56250, unlockItem: 'mh_weapon_04', phases: 2, desc: '魔物獵人聯動妖王「原初爵銀龍」（Primordial Malzeno）。擅長雷光震地與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '雷光震地', desc: '雷光震地：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_23', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '風神龍', hp: 869000, atk: 292, speed: 206, atkFreq: 1.36, size: 1.32, archetype: 'eastern_loong', element: 'wind', fx: 'giant_wolf_gale', accent: '#7dd3fc', secColor: '#0369a1', reward: 57500, unlockItem: 'mh_weapon_23', phases: 3, desc: '魔物獵人聯動妖王「風神龍」（Wind Serpent Ibushi）。擅長龍血突襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '龍血突襲', desc: '龍血突襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_24', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '雷神龍', hp: 893500, atk: 299, speed: 222, atkFreq: 1.46, size: 1.39, archetype: 'eastern_loong', element: 'thunder', fx: 'sky_loong_lightning', accent: '#c084fc', secColor: '#7e22ce', reward: 58750, unlockItem: 'mh_weapon_24', phases: 3, desc: '魔物獵人聯動妖王「雷神龍」（Thunder Serpent Narwa）。擅長彗星俯衝與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '彗星俯衝', desc: '彗星俯衝：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_28', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '冥淵龍', hp: 918000, atk: 306, speed: 235, atkFreq: 1.22, size: 1.72, archetype: 'eastern_loong', element: 'dragon', fx: 'colossus_quake', accent: '#45d9e8', secColor: '#a87932', reward: 60000, unlockItem: 'mh_weapon_28', phases: 3, desc: '魔物獵人聯動妖王「冥淵龍」（Gaismagorm）。黑藍深淵巨軀覆有金褐色巨大翼甲，頭部與胸口透出青藍光芒，背脊燃起赤紫深淵火焰。', uniqueSkill: { name: '深淵吞噬', desc: '凝聚深淵能量後引發多段地面衝擊，最後釋放大範圍能量波。' } },
+      { id: 'mh_25', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '百龍淵源雷神龍', hp: 942500, atk: 313, speed: 238, atkFreq: 0.94, size: 1.46, archetype: 'eastern_loong', element: 'thunder', fx: 'sky_loong_lightning', accent: '#f0abfc', secColor: '#9333ea', reward: 61250, unlockItem: 'mh_weapon_25', phases: 3, desc: '魔物獵人聯動妖王「百龍淵源雷神龍」（Allmother Narwa）。擅長雷光震地與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '雷光震地', desc: '雷光震地：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_26', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '嵐龍', hp: 967000, atk: 320, speed: 254, atkFreq: 1.04, size: 1.18, archetype: 'eastern_loong', element: 'water', fx: 'serpent_water', accent: '#67e8f9', secColor: '#0e7490', reward: 62500, unlockItem: 'mh_weapon_26', phases: 3, desc: '魔物獵人聯動妖王「嵐龍」（Amatsu）。擅長毒霧環襲與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '毒霧環襲', desc: '毒霧環襲：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'mh_27', chapter: '第十二章 · 魔物狩獵界', chIdx: 12, name: '黑龍', hp: 991500, atk: 327, speed: 270, atkFreq: 1.15, size: 1.25, archetype: 'eastern_loong', element: 'fire', fx: 'wolf_fire', accent: '#78716c', secColor: '#292524', reward: 63750, unlockItem: 'mh_weapon_27', phases: 3, desc: '魔物獵人聯動妖王「黑龍」（Fatalis）。擅長狂風掃擊與專屬屬性攻勢，具備獨立戰鬥節奏。', uniqueSkill: { name: '狂風掃擊', desc: '狂風掃擊：蓄勢後施展專屬屬性攻擊，並追加一次範圍衝擊。' } },
+      { id: 'zeus_king_of_olympus', chapter: '第十二章 · 奧林帕斯終焉', chIdx: 12, name: '宙斯·眾神之王', hp: 1200000, atk: 420, speed: 310, atkFreq: 1.72, size: 1.85, archetype: 'zeus', element: 'thunder', fx: 'colossus_quake', accent: '#fef08a', secColor: '#7c3aed', reward: 999999, unlockItem: 'zeus_thunder_spirit', desc: '奧林帕斯至高神王，統御天空、雷霆與萬神。此戰為天命試煉的最終決戰，擊敗宙斯即宣告故事完結。', uniqueSkill: { name: '神王·萬雷天誅', desc: '召喚雷霆王座，連降神罰天雷，最後以宇宙級雷柱貫穿戰場。' } }
     ];
 
     // 每位妖王獨有的專屬技能設定（依 Boss ID 綁定，名稱與攻擊參數皆不重複）
@@ -557,7 +680,7 @@
       'giant_shigandang': { name: '大石敢當・裂地柱', desc: '施展專屬「裂地柱」：5道攻勢、擴散角度58%、飛行速度390；命中威力為妖王攻擊力的102%。', count: 5, spread: 0.58, speed: 390, dmg: 1.02, mode: 5, color2: '#fb7185' },
       'erlang_shen': { name: '二郎顯聖真君・幻影連擊', desc: '施展專屬「幻影連擊」：1道攻勢、擴散角度0%、飛行速度437；命中威力為妖王攻擊力的68%。', count: 1, spread: 0, speed: 437, dmg: 0.68, mode: 6, color2: '#67e8f9' },
       'four_heavenly_kings': { name: '四大天王·巨靈神威・寒霜錐', desc: '施展專屬「寒霜錐」：2道攻勢、擴散角度16%、飛行速度484；命中威力為妖王攻擊力的81%。', count: 2, spread: 0.16, speed: 484, dmg: 0.81, mode: 0, color2: '#f97316' },
-      'great_sage': { name: '大聖殘軀・毒霧球', desc: '施展專屬「毒霧球」：3道攻勢、擴散角度28%、飛行速度531；命中威力為妖王攻擊力的94%。', count: 3, spread: 0.28, speed: 531, dmg: 0.94, mode: 1, color2: '#38bdf8' },
+      'great_sage': { name: '齊天大聖·如意金箍・棍影連環', desc: '大聖揮動金箍棒打出三段棍影，隨後震地重擊。', count: 3, spread: 0.18, speed: 570, dmg: 1.02, mode: 2, color2: '#facc15' },
       'nezha': { name: '三壇海會大神·哪吒・星火雨', desc: '施展專屬「星火雨」：4道攻勢、擴散角度42%、飛行速度578；命中威力為妖王攻擊力的60%。', count: 4, spread: 0.42, speed: 578, dmg: 0.60, mode: 2, color2: '#a3e635' },
       'yuanhong_ape': { name: '通臂猿猴·袁洪・龍捲刃', desc: '施展專屬「龍捲刃」：5道攻勢、擴散角度58%、飛行速度625；命中威力為妖王攻擊力的73%。', count: 5, spread: 0.58, speed: 625, dmg: 0.73, mode: 3, color2: '#c084fc' },
       'six_eared_macaque': { name: '六耳獼猴·宿命心魔・追魂彈', desc: '施展專屬「追魂彈」：1道攻勢、擴散角度0%、飛行速度361；命中威力為妖王攻擊力的86%。', count: 1, spread: 0, speed: 361, dmg: 0.86, mode: 4, color2: '#facc15' },
@@ -574,7 +697,7 @@
       'primordial_dragon_emperor': { name: '太初龍帝・龍捲刃', desc: '施展專屬「龍捲刃」：2道攻勢、擴散角度16%、飛行速度567；命中威力為妖王攻擊力的87%。', count: 2, spread: 0.16, speed: 567, dmg: 0.88, mode: 1, color2: '#38bdf8' },
       'immortal_phoenix': { name: '不死鳳凰·涅槃天尊・追魂彈', desc: '施展專屬「追魂彈」：3道攻勢、擴散角度28%、飛行速度614；命中威力為妖王攻擊力的101%。', count: 3, spread: 0.28, speed: 614, dmg: 1.01, mode: 2, color2: '#a3e635' }
     };
-    BOSSES.forEach(b => { b.uniqueSkill = BOSS_UNIQUE_SKILLS[b.id]; });
+    BOSSES.forEach(b => { b.uniqueSkill = BOSS_UNIQUE_SKILLS[b.id] || b.uniqueSkill || { name: b.name + '・專屬絕技', desc: '施展專屬屬性攻勢與範圍衝擊。', count: 3, spread: 0.28, speed: 480, dmg: 0.82, mode: 2, color2: b.accent }; });
 
 
     // 全《黑神話：悟空》19把神兵 + 7把自創神兵 = 26把（初始傷害下調，成長梯度鮮明）
@@ -615,6 +738,71 @@
       { id: 'iron_peak_hammer', name: '鐵嶽鎮山錘', atk: 126, critRate: 0.08, cost: 7900, color: '#a8a29e', effect: '【自創·重兵】攻擊力極高，但暴擊率偏低。' },
       { id: 'primordial_dragon_blade', name: '太初雷龍刃', atk: 152, critRate: 0.27, cost: 12500, color: '#fde047', effect: '【自創·神話】高攻高暴擊，傳說級神兵。' },
       { id: 'phoenix_sunfire_staff', name: '不死神凰·涅槃焚天杖', atk: 188, critRate: 0.36, cost: 18000, color: '#fb923c', effect: '【不死鳳凰·最強神兵】輕棍傷害 +35%，重棍傷害 +30%，暴擊與攻擊能力極高。' }
+    ,
+      { id: 'ashen_dragon_staff', name: '燼龍破天棍', atk: 142, critRate: 0.22, cost: 9800, color: '#fb7185', effect: '【新增神兵】重棍命中附加灼燒，對灼燒目標提高暴擊傷害。' },
+      { id: 'frost_moon_staff', name: '寒月照雪棍', atk: 116, critRate: 0.24, cost: 8200, color: '#7dd3fc', effect: '【新增神兵】暴擊時有機率凍結敵人，並提升閃身後的下一擊傷害。' },
+      { id: 'golden_rhino_staff', name: '金犀鎮岳棍', atk: 158, critRate: 0.12, cost: 11200, color: '#facc15', effect: '【新增重兵】大幅提高重棍削韌與蓄力攻擊傷害。' },
+      { id: 'void_star_staff', name: '無相星河棍', atk: 148, critRate: 0.29, cost: 13800, color: '#c084fc', effect: '【新增神話】奇術命中後短暫提升攻擊力與暴擊率。' },
+      { id: 'chaos_origin_staff', name: '混沌歸元神棍', atk: 205, critRate: 0.38, cost: 26000, color: '#e9d5ff', effect: '【新增終極神兵】攻擊、暴擊與棍勢累積全面強化。' }
+
+      ,{ id: 'moon_splitter_staff', name: '神珍·裂月棍', atk: 88, critRate: 0.16, cost: 9800, color: '#c4b5fd', effect: '重棍命中時追加月華斬，並提升暴擊傷害。' }
+      ,{ id: 'qilin_jade_staff', name: '神珍·麒麟鎮岳', atk: 96, critRate: 0.14, cost: 12800, color: '#34d399', effect: '蓄力重棍引發碧玉地脈震波。' }
+      ,{ id: 'phoenix_sun_staff', name: '神珍·不死焚天', atk: 108, critRate: 0.20, cost: 18800, color: '#fb923c', effect: '暴擊時召來鳳焰追擊，對首領額外造成傷害。' }
+,
+      { id: 'azure_cloud_staff', name: '青雲逐月棍', atk: 72, critRate: 0.12, cost: 3400, color: '#7dd3fc', effect: '輕棍連擊後追加青雲追擊，提升移動速度。' },
+      { id: 'jade_dragon_lance', name: '碧玉伏龍槍', atk: 104, critRate: 0.19, cost: 6200, color: '#34d399', effect: '戳棍命中後召喚龍影穿刺，對首領額外削韌。' },
+      { id: 'white_bone_blade', name: '森羅白骨刃', atk: 118, critRate: 0.21, cost: 7200, color: '#e2e8f0', effect: '暴擊時迸發骨刃，對流血敵人造成額外傷害。' },
+      { id: 'thunder_tortoise_hammer', name: '雷澤鎮海錘', atk: 132, critRate: 0.10, cost: 8400, color: '#38bdf8', effect: '重擊引發雷澤震波，大幅提高削韌。' },
+      { id: 'nine_tail_fan', name: '九尾焚天扇', atk: 96, critRate: 0.25, cost: 9000, color: '#fb923c', effect: '攻擊附帶狐火，連續命中提升暴擊率。' },
+      { id: 'starfall_swordstaff', name: '墜星流光杖', atk: 142, critRate: 0.28, cost: 10800, color: '#c4b5fd', effect: '蓄力後召喚星刃追擊，暴擊傷害提升。' },
+      { id: 'iron_peak_maul', name: '鐵嶽崩山巨錘', atk: 168, critRate: 0.08, cost: 11800, color: '#a8a29e', effect: '重棍傷害與霸體大幅提升，攻速較慢。' },
+      { id: 'nether_flame_spear', name: '九幽冥火槍', atk: 154, critRate: 0.26, cost: 12800, color: '#f97316', effect: '攻擊附加冥火持續灼燒，對首領增傷。' },
+      { id: 'lotus_frost_blade', name: '天池寒蓮劍', atk: 148, critRate: 0.30, cost: 13800, color: '#f0abfc', effect: '暴擊時釋放寒蓮冰刺，有機率凍結敵人。' },
+      { id: 'chaos_phoenix_staff', name: '混沌鳳凰杖', atk: 188, critRate: 0.32, cost: 15800, color: '#fb7185', effect: '火焰傷害大幅提升，擊敗敵人回復少量氣血。' },
+      { id: 'heavenly_dao_spear', name: '開天破界神槍', atk: 218, critRate: 0.34, cost: 19800, color: '#e9d5ff', effect: '重棍蓄力後斬開空間，對首領造成額外真實傷害。' },
+      { id: 'primordial_sun_staff', name: '太陽真火神杖', atk: 176, critRate: 0.29, cost: 16800, color: '#fbbf24', effect: '連擊累積日炎，滿層後爆發範圍火傷。' },
+      { id: 'abyss_moon_halberd', name: '九幽月蝕戟', atk: 162, critRate: 0.33, cost: 14800, color: '#818cf8', effect: '識破成功後召出月刃反擊並補充棍勢。' },
+      { id: 'dragon_emperor_glaive', name: '龍帝逆鱗戟', atk: 198, critRate: 0.31, cost: 18800, color: '#22d3ee', effect: '雷龍追擊強化重棍，對雷弱敵人額外增傷。' },
+      { id: 'infinite_origin_staff', name: '無極歸元棍', atk: 238, critRate: 0.40, cost: 30000, color: '#f5d0fe', effect: '【終極神兵】棍勢不易消散，攻擊與暴擊全面強化。' },
+      { id: 'mh_weapon_01', name: '怨虎龍爆炎棍', atk: 94, critRate: 0.120, cost: 6500, color: '#a78bfa', effect: '擊中後累積怨虎龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_02', name: '嗟怨轟天怨虎龍棍', atk: 98, critRate: 0.145, cost: 7400, color: '#fb7185', effect: '擊中後累積嗟怨轟天怨虎龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_03', name: '爵銀龍血月棍', atk: 103, critRate: 0.170, cost: 8300, color: '#c4b5fd', effect: '擊中後累積爵銀龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_04', name: '原初爵銀龍聖槍', atk: 108, critRate: 0.195, cost: 9200, color: '#f5d0fe', effect: '擊中後累積原初爵銀龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_05', name: '天彗龍彗星棍', atk: 112, critRate: 0.220, cost: 10100, color: '#fca5a5', effect: '擊中後累積天彗龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_06', name: '秘紅赫耀彗星槍', atk: 116, critRate: 0.245, cost: 11000, color: '#ef4444', effect: '擊中後累積秘紅赫耀天彗龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_07', name: '金獅子雷拳棍', atk: 121, critRate: 0.270, cost: 11900, color: '#facc15', effect: '擊中後累積金獅子之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_08', name: '激昂金獅子雷神棍', atk: 126, critRate: 0.295, cost: 12800, color: '#fde047', effect: '擊中後累積激昂金獅子之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_09', name: '恐暴龍吞噬巨棍', atk: 130, critRate: 0.120, cost: 13700, color: '#84cc16', effect: '擊中後累積恐暴龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_10', name: '怒嗆恐暴龍狂食棍', atk: 134, critRate: 0.145, cost: 14600, color: '#ef4444', effect: '擊中後累積怒嗆恐暴龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_11', name: '爆鱗龍轟炸棍', atk: 139, critRate: 0.170, cost: 15500, color: '#fb923c', effect: '擊中後累積爆鱗龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_12', name: '紅蓮爆鱗龍熔爆棍', atk: 144, critRate: 0.195, cost: 16400, color: '#f97316', effect: '擊中後累積紅蓮爆鱗龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_13', name: '火龍烈焰棍', atk: 148, critRate: 0.220, cost: 17300, color: '#ef4444', effect: '擊中後累積火龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_14', name: '雌火龍毒棘棍', atk: 152, critRate: 0.245, cost: 18200, color: '#86efac', effect: '擊中後累積雌火龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_15', name: '迅龍疾風刃棍', atk: 157, critRate: 0.270, cost: 19100, color: '#64748b', effect: '擊中後累積迅龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_16', name: '泡狐龍泡沫棍', atk: 162, critRate: 0.295, cost: 20000, color: '#f9a8d4', effect: '擊中後累積泡狐龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_17', name: '雷狼龍雷鳴棍', atk: 166, critRate: 0.120, cost: 20900, color: '#fde047', effect: '擊中後累積雷狼龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_18', name: '斬龍巨刃棍', atk: 170, critRate: 0.145, cost: 21800, color: '#fb7185', effect: '擊中後累積斬龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_19', name: '電龍翠電棍', atk: 175, critRate: 0.170, cost: 22700, color: '#a3e635', effect: '擊中後累積電龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_20', name: '霞龍幻霧棍', atk: 180, critRate: 0.195, cost: 23600, color: '#c4b5fd', effect: '擊中後累積霞龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_21', name: '炎王龍爆炎棍', atk: 184, critRate: 0.220, cost: 24500, color: '#fbbf24', effect: '擊中後累積炎王龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_22', name: '鋼龍風嵐棍', atk: 188, critRate: 0.245, cost: 25400, color: '#bae6fd', effect: '擊中後累積鋼龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_23', name: '風神龍翔風棍', atk: 193, critRate: 0.270, cost: 26300, color: '#7dd3fc', effect: '擊中後累積風神龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_24', name: '雷神龍天雷棍', atk: 198, critRate: 0.295, cost: 27200, color: '#c084fc', effect: '擊中後累積雷神龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_25', name: '百龍淵源神雷棍', atk: 202, critRate: 0.120, cost: 28100, color: '#f0abfc', effect: '擊中後累積百龍淵源雷神龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_26', name: '嵐龍天嵐棍', atk: 206, critRate: 0.145, cost: 29000, color: '#67e8f9', effect: '擊中後累積嵐龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_27', name: '黑龍滅世棍', atk: 211, critRate: 0.170, cost: 29900, color: '#78716c', effect: '擊中後累積黑龍之力，強化下一次重棍；效果不超越宙斯神棍。' },
+      { id: 'mh_weapon_28', name: '冥淵龍深淵巨棍', atk: 218, critRate: 0.185, cost: 31800, color: '#7c3aed', effect: '重棍命中累積深淵能量，滿層後引發小範圍震波；整體能力低於宙斯神棍。' },
+      { id: 'zeus_olympus_thunder_staff', name: '宙斯·奧林帕斯雷霆神棍', atk: 420, critRate: 0.65, cost: 999999, color: '#fef08a', effect: '【全遊戲最強神兵】雷霆神王加護：攻擊、暴擊與雷傷達到極限，重棍命中必引神罰落雷。' }
+
+      ,{ id: 'dustveil_recurve_staff', name: '風蝕逐沙棍', atk: 82, critRate: 0.13, cost: 1900, color: '#eab308', effect: '連擊後短暫提高移動速度與棍勢累積。' }
+      ,{ id: 'frost_court_spear', name: '寒庭破霜槍', atk: 126, critRate: 0.20, cost: 7200, color: '#93c5fd', effect: '重棍命中附加寒霜傷害，提升削韌。' }
+      ,{ id: 'crimson_mantis_blade', name: '赤螳雙月刃', atk: 138, critRate: 0.24, cost: 9800, color: '#ef4444', effect: '快速連擊逐步提高暴擊率，效果有上限。' }
+      ,{ id: 'molten_ox_hammer', name: '熔岩鎮山錘', atk: 146, critRate: 0.15, cost: 11200, color: '#f97316', effect: '蓄力重棍命中附帶火焰震波。' }
+      ,{ id: 'golden_cloud_lion_staff', name: '金雲伏獅棍', atk: 158, critRate: 0.22, cost: 14500, color: '#fbbf24', effect: '識破成功後短暫提升攻擊與防禦。' }
+      ,{ id: 'ancient_kirin_staff', name: '太古碧玉麒麟杖', atk: 174, critRate: 0.25, cost: 18800, color: '#34d399', effect: '重棍命中累積麒麟之力，強化下一次輕棍。' }
+      ,{ id: 'bamboo_mist_staff', name: '竹霧引風杖', atk: 66, critRate: 0.12, cost: 1550, color: '#86efac', effect: '閃身後下一次輕棍略微提高傷害。' }
+      ,{ id: 'ashen_wolf_blade', name: '灰燼狼牙戰刃', atk: 58, critRate: 0.10, cost: 1300, color: '#fb923c', effect: '對燃燒中的妖王造成少量額外傷害。' }
+
     ];
 
     // 全《黑神話：悟空》18套披掛 + 5套自創神珍披掛 = 23套（初始氣血下調）
@@ -651,6 +839,70 @@
       { id: 'ember_fox_armor', name: '九尾赤霞衣', def: 34, hp: 280, cost: 2300, effect: '【自創·輕甲】防禦偏低，但保有輕巧靈動的風格。' },
       { id: 'starfall_armor', name: '星隕道袍', def: 62, hp: 650, cost: 6800, effect: '【自創·均衡】防禦與氣血適中。' },
       { id: 'phoenix_immortal_armor', name: '不死鳳凰·九天涅槃神衣', def: 118, hp: 1480, cost: 19000, effect: '【不死鳳凰·最強神甲】受到傷害降低 25%，氣血上限大幅提升。' }
+    ,
+      { id: 'bone_empress_armor', name: '白骨女帝·森羅骨甲', def: 108, hp: 1320, cost: 16800, effect: '【新增神甲】大幅提高防禦與氣血，對異常狀態有額外抗性。' },
+      { id: 'golden_rhino_armor', name: '金犀鎮岳重鎧', def: 126, hp: 1580, cost: 18500, effect: '【新增重甲】受到重擊時獲得短暫減傷，並強化重棍削韌。' },
+      { id: 'frost_moon_armor', name: '寒月霜華衣', def: 78, hp: 820, cost: 9800, effect: '【新增輕甲】閃身後短暫提高暴擊率與移動速度。' },
+      { id: 'void_monk_armor', name: '無相禪衣', def: 92, hp: 980, cost: 12600, effect: '【新增法衣】奇術消耗降低，奇術命中後回復少量氣血。' },
+      { id: 'chaos_origin_armor', name: '混沌歸元·太初神鎧', def: 148, hp: 1880, cost: 28000, effect: '【新增終極神甲】大幅提高防禦、氣血與異常抗性。' }
+
+      ,{ id: 'qilin_guard_set', name: '麒麟鎮岳套', def: 58, hp: 620, cost: 9800, effect: '受到重擊時獲得短暫護盾，完美閃身後提升攻擊。' }
+      ,{ id: 'moon_shadow_set', name: '月影玄衣套', def: 62, hp: 680, cost: 12800, effect: '閃身後短時間提升暴擊率與移動速度。' }
+      ,{ id: 'phoenix_nirvana_set', name: '不死涅槃戰甲', def: 75, hp: 900, cost: 20000, effect: '瀕死時觸發一次涅槃護體，大幅回復氣血。' }
+,
+      { id: 'azure_cloud_armor', name: '青雲逐月道衣', def: 38, hp: 330, cost: 2800, effect: '奔跑與閃身後短暫提升攻擊速度。' },
+      { id: 'jade_dragon_armor', name: '碧玉伏龍戰甲', def: 72, hp: 760, cost: 8200, effect: '雷電傷害提升，受到雷擊時獲得短暫護盾。' },
+      { id: 'white_bone_empress_armor', name: '白骨女帝·森羅骨甲', def: 108, hp: 1320, cost: 16800, effect: '提高防禦與異常抗性，受擊時有機率反震骨刺。' },
+      { id: 'thunder_tortoise_armor2', name: '雷澤鎮海玄甲', def: 132, hp: 1640, cost: 19800, effect: '防禦極高，完美閃身後獲得雷甲護體。' },
+      { id: 'nine_tail_armor', name: '九尾赤霞幻衣', def: 64, hp: 620, cost: 9800, effect: '暴擊後短暫提升移動速度與火焰傷害。' },
+      { id: 'starfall_armor2', name: '萬星垂天法袍', def: 88, hp: 920, cost: 12800, effect: '奇術命中後提升暴擊率，並縮短奇術冷卻。' },
+      { id: 'iron_peak_ancestor_armor', name: '鐵嶽祖神·不動重鎧', def: 142, hp: 1780, cost: 22500, effect: '大幅減傷並提高重棍霸體，受到重擊時反震敵人。' },
+      { id: 'nether_flame_armor', name: '九幽冥焰戰衣', def: 96, hp: 1080, cost: 14800, effect: '火焰抗性大幅提升，攻擊附帶少量灼燒。' },
+      { id: 'heavenly_lotus_armor', name: '天池冰蓮仙衣', def: 102, hp: 1160, cost: 15800, effect: '寒冰抗性提升，閃身後召出冰蓮護身。' },
+      { id: 'chaos_phoenix_armor', name: '混沌鳳皇·涅槃神衣', def: 158, hp: 2050, cost: 32000, effect: '【終極神甲】攻防與氣血全面提升，瀕死時觸發涅槃護體。' },
+      { id: 'dragon_emperor_armor', name: '龍帝逆鱗神鎧', def: 126, hp: 1480, cost: 18800, effect: '雷電與火焰抗性提升，重棍命中附帶龍息。' },
+      { id: 'moonlit_armor', name: '月華無痕輕甲', def: 56, hp: 540, cost: 6800, effect: '閃身無敵時間延長，完美閃身後提升暴擊率。' },
+      { id: 'primordial_armor', name: '太初混元聖衣', def: 172, hp: 2280, cost: 36000, effect: '【創世神甲】大幅提升氣血、防禦與所有異常抗性。' },
+      { id: 'abyss_wanderer_armor', name: '九幽巡夜披風', def: 82, hp: 860, cost: 11600, effect: '隱身期間回復氣血，破隱一擊傷害提升。' },
+      { id: 'sunfire_guard_armor', name: '日炎金烏羽衣', def: 116, hp: 1360, cost: 17800, effect: '火焰傷害提升，擊敗敵人後短暫獲得日炎護盾。' },
+      { id: 'mh_armor_01', name: '怨虎龍魂鎧', def: 68, hp: 650, cost: 7700, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_02', name: '嗟怨轟天怨虎龍鎧', def: 72, hp: 715, cost: 8600, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_03', name: '爵銀龍血月甲', def: 76, hp: 780, cost: 9500, effect: '提升防禦與氣血，並強化blood屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_04', name: '原初爵銀龍聖鎧', def: 81, hp: 845, cost: 10400, effect: '提升防禦與氣血，並強化blood屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_05', name: '天彗龍赤翼甲', def: 85, hp: 910, cost: 11300, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_06', name: '秘紅赫耀龍翼鎧', def: 89, hp: 975, cost: 12200, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_07', name: '金獅子金剛甲', def: 93, hp: 1040, cost: 13100, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_08', name: '激昂金獅子怒雷鎧', def: 97, hp: 1105, cost: 14000, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_09', name: '恐暴龍暴食甲', def: 102, hp: 1170, cost: 14900, effect: '提升防禦與氣血，並強化poison屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_10', name: '怒嗆恐暴龍狂怒鎧', def: 106, hp: 1235, cost: 15800, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_11', name: '爆鱗龍爆鱗甲', def: 110, hp: 1300, cost: 16700, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_12', name: '紅蓮爆鱗龍熔甲', def: 114, hp: 1365, cost: 17600, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_13', name: '火龍赤翼甲', def: 118, hp: 1430, cost: 18500, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_14', name: '雌火龍翠鱗甲', def: 123, hp: 1495, cost: 19400, effect: '提升防禦與氣血，並強化poison屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_15', name: '迅龍夜影甲', def: 127, hp: 1560, cost: 20300, effect: '提升防禦與氣血，並強化wind屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_16', name: '泡狐龍霞紋甲', def: 131, hp: 1625, cost: 21200, effect: '提升防禦與氣血，並強化water屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_17', name: '雷狼龍雷光甲', def: 135, hp: 1690, cost: 22100, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_18', name: '斬龍赤刃鎧', def: 139, hp: 1755, cost: 23000, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_19', name: '電龍雷翅甲', def: 144, hp: 1820, cost: 23900, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_20', name: '霞龍隱霧衣', def: 148, hp: 1885, cost: 24800, effect: '提升防禦與氣血，並強化poison屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_21', name: '炎王龍焰獅鎧', def: 152, hp: 1950, cost: 25700, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_22', name: '鋼龍鋼翼甲', def: 156, hp: 2015, cost: 26600, effect: '提升防禦與氣血，並強化ice屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_23', name: '風神龍翔風甲', def: 160, hp: 2080, cost: 27500, effect: '提升防禦與氣血，並強化wind屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_24', name: '雷神龍天雷甲', def: 165, hp: 2145, cost: 28400, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_25', name: '百龍淵源雷神鎧', def: 169, hp: 2210, cost: 29300, effect: '提升防禦與氣血，並強化thunder屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_26', name: '嵐龍天嵐甲', def: 173, hp: 2275, cost: 30200, effect: '提升防禦與氣血，並強化water屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_27', name: '黑龍滅世鎧', def: 177, hp: 2340, cost: 31100, effect: '提升防禦與氣血，並強化fire屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'mh_armor_28', name: '冥淵龍深淵甲', def: 184, hp: 2460, cost: 32200, effect: '提升防禦與氣血，並強化龍屬性抗性；整體能力低於宙斯神鎧。' },
+      { id: 'zeus_olympus_aegis_armor', name: '宙斯·萬神不滅神鎧', def: 320, hp: 5200, cost: 999999, effect: '【全遊戲最強神甲】宙斯神盾護體：防禦與氣血達到極限，免疫控制並大幅減免所有傷害。' }
+
+      ,{ id: 'granite_boar_armor', name: '裂岩厚甲', def: 24, hp: 230, cost: 1700, effect: '防禦力提升，受到重擊時略微減少硬直。' }
+      ,{ id: 'dune_guardian_armor', name: '碧沙鎮陵甲', def: 42, hp: 390, cost: 4800, effect: '提升氣血上限，受到地面攻擊時減傷。' }
+      ,{ id: 'prayer_wheel_armor', name: '轉經金輪袍', def: 58, hp: 520, cost: 7600, effect: '奇術命中後短暫提高防禦。' }
+      ,{ id: 'poison_mist_armor', name: '百蟲避瘴衣', def: 70, hp: 680, cost: 9800, effect: '提升防禦與異常抗性。' }
+      ,{ id: 'ashwheel_chariot_armor', name: '燼輪鎖子甲', def: 82, hp: 780, cost: 11800, effect: '火焰傷害減免，閃身後短暫提高移速。' }
+      ,{ id: 'heavenly_iron_guard_armor', name: '天鐵護法鎧', def: 98, hp: 920, cost: 15800, effect: '提升防禦與氣血，重棍蓄力期間略微減傷。' }
+      ,{ id: 'abyssal_fox_armor', name: '九幽狐影衣', def: 112, hp: 1080, cost: 19800, effect: '提升氣血與防禦，完美閃身後短暫提高暴擊率。' }
+
     ];
 
     // 全《黑神話：悟空》11種葫蘆 + 3種自創仙葫 = 14種
@@ -668,9 +920,7 @@
       { id: 'infinite_qingtian_gourd', name: '青田葫蘆', charges: 1, healPct: 0.42, manaRestore: 20, cost: 6400, effect: '【全圖鑑神葫】僅有一口，但飲盡後每 14 秒自動重新蓄滿酒漿！' },
       { id: 'star_dew_gourd', name: '九天星露葫', charges: 7, healPct: 0.46, manaRestore: 35, cost: 7200, effect: '【自創仙葫】飲酒同時立即凝聚 1.5 段棍勢與 35 點奇術。' },
       { id: 'peach_immortal_gourd', name: '瑤池蟠桃玉葫', charges: 8, healPct: 0.52, manaRestore: 38, cost: 8100, effect: '【自創仙葫】飲酒回復 52% 氣血與 38 點奇術，並延長無敵護體。' },
-      { id: 'chaos_taiji_gourd', name: '混沌太極葫蘆', charges: 9, healPct: 0.55, manaRestore: 45, cost: 9200, effect: '【自創創世仙葫】飲酒回復 55% 氣血、45 點奇術並獲得 8 秒增傷！' }
-      ,
-      { id: 'bitter_vine_gourd', name: '苦藤小葫蘆', charges: 3, healPct: 0.22, manaRestore: 0, cost: 180, effect: '【自創·弱葫蘆】僅三口，每口回復 22% 氣血。' },
+      { id: 'chaos_taiji_gourd', name: '混沌太極葫蘆', charges: 9, healPct: 0.55, manaRestore: 45, cost: 9200, effect: '【自創創世仙葫】飲酒回復 55% 氣血、45 點奇術並獲得 8 秒增傷！' },
       { id: 'mist_rain_gourd', name: '煙雨青瓷葫', charges: 6, healPct: 0.39, manaRestore: 16, cost: 2600, effect: '【自創·稀有】回復氣血並補充少量奇術。' },
       { id: 'sunrise_gourd', name: '朝陽琉璃葫', charges: 7, healPct: 0.44, manaRestore: 24, cost: 5200, effect: '【自創·珍品】七口回復，兼顧氣血與奇術。' },
       { id: 'abyss_gourd', name: '九幽吞月葫', charges: 8, healPct: 0.58, manaRestore: 40, cost: 10500, effect: '【自創·神話】每口回復 58% 氣血與 40 點奇術，飲酒後短暫增傷。' },
@@ -678,6 +928,33 @@
       { id: 'ember_fox_gourd', name: '九尾暖陽葫', charges: 7, healPct: 0.40, manaRestore: 12, cost: 5600, effect: '【自創·普通】七口均衡回復，適合持久戰。' },
       { id: 'primordial_dragon_gourd', name: '太初龍髓葫', charges: 9, healPct: 0.62, manaRestore: 48, cost: 13200, effect: '【自創·神話】九口高額回血與奇術回復，稀有珍品。' },
       { id: 'phoenix_nirvana_gourd', name: '不死鳳凰·涅槃仙葫', charges: 12, healPct: 0.72, manaRestore: 65, cost: 20000, effect: '【不死鳳凰·最強仙葫】十二口仙釀，每口回復 72% 氣血與 65 奇術，飲用後獲得短暫護體與增傷。' }
+    ,
+      { id: 'thunder_tortoise_gourd', name: '雷澤玄甲葫', charges: 8, healPct: 0.50, manaRestore: 42, cost: 8800, effect: '【新增仙葫】飲用回復氣血與奇術，並短暫提高雷電抗性。' },
+      { id: 'frost_moon_gourd', name: '寒月凝露葫', charges: 7, healPct: 0.46, manaRestore: 50, cost: 9200, effect: '【新增仙葫】回復氣血與奇術，飲用後短暫降低受到的傷害。' },
+      { id: 'golden_rhino_gourd', name: '金犀厚土葫', charges: 9, healPct: 0.58, manaRestore: 25, cost: 10800, effect: '【新增仙葫】高額回復並獲得短暫護體效果。' },
+      { id: 'chaos_origin_gourd', name: '混沌歸元葫', charges: 10, healPct: 0.68, manaRestore: 70, cost: 24000, effect: '【新增終極仙葫】每口大幅回復氣血與奇術，並短暫提升攻防。' }
+
+      ,{ id: 'moonlight_gourd', name: '月華玉露葫蘆', charges: 8, healPct: 0.48, manaRestore: 24, cost: 8800, effect: '飲酒回復氣血與奇術，並短暫提高寒冰抗性。' }
+      ,{ id: 'qilin_gourd', name: '麒麟瑞氣葫蘆', charges: 8, healPct: 0.52, manaRestore: 28, cost: 12800, effect: '飲酒清除異常並獲得短暫減傷。' }
+      ,{ id: 'phoenix_sunfire_gourd', name: '涅槃神火葫蘆', charges: 9, healPct: 0.60, manaRestore: 35, cost: 22000, effect: '飲酒回復大量氣血與奇術，並獲得鳳焰護體。' }
+,
+      { id: 'jade_dew_gourd', name: '青玉甘露葫', charges: 5, healPct: 0.37, manaRestore: 18, cost: 1300, effect: '飲酒回復氣血與奇術，並短暫提高防禦。' },
+      { id: 'crimson_moon_gourd', name: '赤月燒雲葫', charges: 6, healPct: 0.42, manaRestore: 8, cost: 3200, effect: '飲酒後短時間提升火焰傷害與暴擊傷害。' },
+      { id: 'deep_sea_gourd', name: '滄海龍息葫', charges: 7, healPct: 0.45, manaRestore: 30, cost: 4800, effect: '飲酒回復氣血與奇術，並獲得雷電抗性。' },
+      { id: 'moon_shadow_gourd', name: '月影流光葫', charges: 6, healPct: 0.40, manaRestore: 36, cost: 6200, effect: '飲酒後短暫提升閃身速度並回復奇術。' },
+      { id: 'foxfire_gourd', name: '九尾狐火葫', charges: 7, healPct: 0.48, manaRestore: 22, cost: 7600, effect: '飲酒後狐火護體，下一次重擊附帶火焰爆發。' },
+      { id: 'starfall_gourd', name: '萬星墜露葫', charges: 8, healPct: 0.50, manaRestore: 42, cost: 9800, effect: '飲酒回復氣血與奇術，並立即補充棍勢。' },
+      { id: 'white_bone_gourd', name: '白骨生肌葫', charges: 8, healPct: 0.56, manaRestore: 28, cost: 11200, effect: '飲酒後持續回復氣血，並降低受到的異常傷害。' },
+      { id: 'thunder_sea_gourd', name: '雷海鎮潮葫', charges: 9, healPct: 0.58, manaRestore: 48, cost: 13800, effect: '飲酒後雷電抗性與攻擊力提升，持續數秒。' },
+      { id: 'phoenix_soul_gourd', name: '鳳魂九轉葫', charges: 10, healPct: 0.64, manaRestore: 58, cost: 17800, effect: '飲酒大幅回復氣血與奇術，並獲得一次護體。' },
+      { id: 'primordial_origin_gourd', name: '太初無極仙葫', charges: 12, healPct: 0.78, manaRestore: 80, cost: 32000, effect: '【終極仙葫】十二口太初仙釀，回復大量氣血與奇術並短暫強化攻防。' },
+      { id: 'zeus_ambrosia_gourd', name: '宙斯·神王不朽聖葫', charges: 15, healPct: 1.0, manaRestore: 200, cost: 999999, effect: '【全遊戲最強葫蘆】十五口奧林帕斯神酒，每飲一口立即回滿氣血、奇術與體力，並獲得神王護盾。' }
+
+      ,{ id: 'stormwell_gourd', name: '雷井青瓷葫', charges: 5, healPct: 0.39, manaRestore: 18, cost: 2600, effect: '飲酒回復氣血與奇術，並短暫提高雷電抗性。' }
+      ,{ id: 'silkbone_spider_gourd', name: '絲骨凝露葫', charges: 6, healPct: 0.43, manaRestore: 22, cost: 5200, effect: '飲酒回復氣血與奇術，並短暫降低受到的毒性傷害。' }
+      ,{ id: 'cloudsea_dragon_gourd', name: '雲海龍泉葫', charges: 7, healPct: 0.47, manaRestore: 30, cost: 9800, effect: '飲酒回復氣血與奇術，並補充少量棍勢。' }
+      ,{ id: 'primordial_tide_gourd', name: '太初潮汐仙葫', charges: 8, healPct: 0.54, manaRestore: 44, cost: 16800, effect: '飲酒回復氣血與奇術，短暫提升防禦；不具備宙斯聖葫的全滿效果。' }
+
     ];
 
     // 神通（全《黑神話：悟空》奇術、身法、毫毛、法寶、變身 + 自創，初始全數未解鎖）
@@ -711,12 +988,16 @@
       { id: 'violet_hail', slot: 'fabao', name: '變身·藕雹', mana: 0, cd: 24, cost: 3150, unlocked: false, desc: '化作蟲妖劍客，極速連斬並附加劇毒。' },
       { id: 'golden_lining', slot: 'fabao', name: '變身·金嵐', mana: 0, cd: 25, cost: 4100, unlocked: false, desc: '化作小黃龍，御雷疾斬與落雷轟頂！' },
       { id: 'great_sage_monkey_transform', slot: 'fabao', name: '變身·猿神法相', mana: 0, cd: 26, cost: 6200, unlocked: false, desc: '覺醒太古石猿真身，巨拳轟擊引發毀滅震波！' },
-      { id: 'donghuang_bell', slot: 'fabao', name: '法寶·混沌東皇鐘', mana: 0, cd: 22, cost: 8800, unlocked: false, desc: '【自創創世法寶】敲響混沌神鐘震暈妖王並大幅提升暴擊傷害！' }
+      { id: 'donghuang_bell', slot: 'fabao', name: '法寶·混沌東皇鐘', mana: 0, cd: 22, cost: 8800, unlocked: false, desc: '【自創創世法寶】敲響混沌神鐘震暈妖王並大幅提升暴擊傷害！' },
+      { id: 'zeus_olympus_transformation', slot: 'fabao', name: '變身·宙斯神王真身', mana: 30, cd: 20, cost: 1000000, unlocked: false, desc: '【宙斯系列·最強變身】化身奧林帕斯神王，雷霆纏身，攻擊力暴增並持續降下神罰天雷。' },
+      { id: 'zeus_thunder_step', slot: 'shenfa', name: '宙斯身法·雷霆神步', mana: 15, cd: 10, cost: 999999, unlocked: false, desc: '【宙斯系列·最強身法】化作金紫雷光瞬間閃避並突進至敵人身後，短暫無敵並以神雷反擊。' },
+      { id: 'zeus_olympus_hair', slot: 'haomao', name: '宙斯毫毛·萬神雷軍', mana: 20, cd: 15, cost: 999999, unlocked: false, desc: '【宙斯系列·最強毫毛】拔下神王金髮化作十二尊雷霆分身，圍攻妖王並持續召喚落雷。' },
+      { id: 'zeus_divine_thunder_judgment', slot: 'qi', name: '宙斯神術·萬雷終焉', mana: 40, cd: 20, cost: 999999, unlocked: false, desc: '【全遊戲最強奇術】化身雷霆神王，召喚無限神雷轟擊全場，對首領造成毀滅性傷害並使其長時間麻痺。' }
     ];
 
     // 全《黑神話：悟空》代表性精魄 + 自創神珍精魄 = 28種
     const SPIRITS = [
-      { id: 'wandering_wight_spirit', name: '幽魂·大頭精魄', mana: 30, cd: 14, cost: 500, unlocked: false, effect: '化身幽魂鐵頭重撞，造成巨額單體傷害與削韌！' },
+      { id: 'wandering_wight_spirit', name: '幽魂精魄', mana: 30, cd: 14, cost: 500, unlocked: false, effect: '化身幽魂鐵頭重撞，造成巨額單體傷害與削韌！' },
       { id: 'baw_li_guh_lang_spirit', name: '波里個浪精魄', mana: 28, cd: 13, cost: 700, unlocked: false, effect: '巨蛙震地毒浪，使妖王陷入劇毒狀態。' },
       { id: 'guangmou_spirit', name: '廣謀精魄', mana: 30, cd: 14, cost: 800, unlocked: false, effect: '召喚群蛇噴吐毒液連續攻擊。' },
       { id: 'earth_wolf_spirit', name: '地狼精魄', mana: 28, cd: 13, cost: 1100, unlocked: false, effect: '狂狼俯衝撕咬，命中額外積攢大量棍勢。' },
@@ -755,6 +1036,37 @@
       { id: 'iron_peak_spirit', name: '鐵嶽巨靈精魄', mana: 32, cd: 15, cost: 6800, unlocked: false, effect: '【自創·防禦】巨拳震地重擊妖王，並獲得短暫攻擊強化。' },
       { id: 'primordial_dragon_spirit', name: '太初龍帝精魄', mana: 48, cd: 19, cost: 12500, unlocked: false, effect: '【自創·創世】龍息重創妖王、凍結片刻並大幅削韌。' },
       { id: 'phoenix_immortal_spirit', name: '不死鳳凰精魂·涅槃真魄', mana: 52, cd: 18, cost: 20000, unlocked: false, effect: '【不死鳳凰·最強精魂】召喚鳳凰神火轟擊妖王，大幅削韌並回復自身 30% 氣血。' }
+    ,
+      { id: 'golden_rhino_spirit', name: '金甲犀尊精魄', mana: 38, cd: 16, cost: 9200, unlocked: false, effect: '【新增精魄】化身金甲巨犀衝鋒，造成高額傷害並大幅削韌。' },
+      { id: 'frost_lotus_spirit', name: '寒潭蓮妖精魄', mana: 36, cd: 15, cost: 9400, unlocked: false, effect: '【新增精魄】召喚寒蓮冰刺攻擊，短暫凍結並減速敵人。' },
+      { id: 'void_monk_spirit', name: '無相禪師精魄', mana: 40, cd: 17, cost: 11800, unlocked: false, effect: '【新增精魄】施展幻身掌陣連擊，命中後提升自身防禦。' },
+      { id: 'ashen_dragon_spirit', name: '灰燼燭龍精魄', mana: 46, cd: 18, cost: 14500, unlocked: false, effect: '【新增精魄】噴吐燼火龍息，持續灼燒並削弱妖王。' },
+      { id: 'chaos_origin_spirit', name: '混沌無極尊精魄', mana: 55, cd: 20, cost: 26000, unlocked: false, effect: '【新增終極精魄】釋放混沌震波，造成巨額傷害並回復自身氣血與奇術。' }
+
+      ,{ id: 'jade_qilin_spirit', name: '碧玉麒麟尊精魄', mana: 42, cd: 16, cost: 11800, unlocked: false, effect: '麒麟踏界震裂地面，造成高額傷害並削弱韌性。' }
+      ,{ id: 'sun_eater_spirit', name: '吞日金烏精魄', mana: 48, cd: 18, cost: 16800, unlocked: false, effect: '金烏展翼散射神火，持續灼燒妖王。' }
+,
+      { id: 'azure_dragon_spirit', name: '太初青龍帝精魄', mana: 42, cd: 17, cost: 12500, unlocked: false, effect: '召喚雷龍吐息並降下連環天雷，大幅削弱妖王。' },
+      { id: 'white_bone_empress_spirit', name: '白骨女帝精魄', mana: 40, cd: 16, cost: 11800, unlocked: false, effect: '召出骨刃風暴連續穿刺，命中後降低敵人防禦。' },
+      { id: 'thunder_tortoise_spirit2', name: '鎮海雷龜精魄', mana: 38, cd: 16, cost: 10800, unlocked: false, effect: '雷龜震地召出雷柱，並為自身提供短暫護盾。' },
+      { id: 'nine_tail_fox_spirit', name: '九尾狐君精魄', mana: 36, cd: 15, cost: 9800, unlocked: false, effect: '九道狐影交錯突襲，附加灼燒並提升自身暴擊。' },
+      { id: 'starfall_immortal_spirit', name: '墜星仙尊精魄', mana: 44, cd: 18, cost: 14800, unlocked: false, effect: '召喚星雷劍陣連續轟擊，造成高額削韌。' },
+      { id: 'iron_peak_ancestor_spirit', name: '鐵嶽祖神精魄', mana: 42, cd: 18, cost: 13800, unlocked: false, effect: '巨靈重拳引發多重地裂，並短暫提升自身防禦。' },
+      { id: 'nether_flame_king_spirit', name: '九幽冥焰王精魄', mana: 46, cd: 18, cost: 15800, unlocked: false, effect: '釋放冥焰旋風持續灼燒妖王，並降低其攻擊。' },
+      { id: 'heavenly_lotus_goddess_spirit', name: '天池蓮華神女精魄', mana: 40, cd: 17, cost: 14200, unlocked: false, effect: '冰蓮法陣射出追蹤花刃，短暫凍結妖王。' },
+      { id: 'chaos_phoenix_spirit', name: '混沌鳳皇精魄', mana: 52, cd: 20, cost: 22000, unlocked: false, effect: '鳳皇涅槃烈焰席捲戰場，造成巨額傷害並回復自身氣血。' },
+      { id: 'heavenly_dao_ancestor_spirit', name: '開天道祖精魄', mana: 58, cd: 22, cost: 36000, unlocked: false, effect: '召喚開天巨斧斬裂混沌，造成終極傷害並補滿棍勢。' },
+      { id: 'mh_28_spirit', name: '冥淵龍精魄', mana: 48, cd: 19, cost: 18500, unlocked: false, effect: '召喚深淵能量震擊妖王，造成範圍傷害並短暫降低其速度。' },
+      { id: 'zeus_thunder_spirit', name: '宙斯·眾神之王精魂', mana: 0, cd: 3, cost: 999999, unlocked: false, effect: '【全遊戲最強精魂】召喚宙斯神王降臨，施放萬雷天誅，造成終極雷霆傷害並回滿自身氣血、奇術與棍勢。' }
+
+      ,{ id: 'sandfang_scorpion_spirit', name: '黃沙蠍王精魄', mana: 28, cd: 13, cost: 1750, unlocked: false, effect: '蠍尾連刺並附加短暫毒傷。' }
+      ,{ id: 'snowfield_bat_spirit', name: '雪原蝠君精魄', mana: 32, cd: 14, cost: 2800, unlocked: false, effect: '寒翼俯衝造成傷害並短暫減速妖王。' }
+      ,{ id: 'moonweb_serpent_spirit', name: '月網蛇姬精魄', mana: 34, cd: 15, cost: 3900, unlocked: false, effect: '冰絲劍氣造成傷害並短暫降低妖王速度。' }
+      ,{ id: 'flamecrest_hawk_spirit', name: '焰冠鷹王精魄', mana: 36, cd: 15, cost: 4800, unlocked: false, effect: '火羽俯衝造成範圍傷害並附加灼燒。' }
+      ,{ id: 'celestial_mirror_spirit', name: '照天鏡君精魄', mana: 38, cd: 16, cost: 6200, unlocked: false, effect: '召出鏡像斬擊並略微削弱妖王韌性。' }
+      ,{ id: 'snowfield_bat_spirit2', name: '雪原寒翼殘魄', mana: 30, cd: 14, cost: 3200, unlocked: false, effect: '釋放寒霧波，造成中等傷害。' }
+      ,{ id: 'chaos_gate_spirit', name: '混沌門神精魄', mana: 44, cd: 18, cost: 11800, unlocked: false, effect: '揮出混沌斧影造成高額傷害並削韌；不及宙斯神王精魂。' }
+
     ];
 
     // 全《黑神話：悟空》代表性珍玩 + 自創珍玩 = 28種
@@ -800,15 +1112,45 @@
       { id: 'iron_peak_core', name: '鐵嶽玄心', cost: 6500, unlocked: false, effect: '【自創·防禦】防禦力 +18，氣血上限 +140。' },
       { id: 'dragon_emperor_scale', name: '龍帝逆鱗', cost: 8800, unlocked: false, effect: '【自創·神珍】攻擊力 +18，暴擊率 +6%。' },
       { id: 'primordial_eye', name: '太初天眼珠', cost: 11800, unlocked: false, effect: '【自創·神話】攻擊力 +20、暴擊率 +8%、暴擊傷害 +25%。' }
+    ,
+      { id: 'golden_rhino_core', name: '金犀鎮岳印', cost: 7800, unlocked: false, effect: '【新增珍玩】防禦力 +24，氣血上限 +180。' },
+      { id: 'frost_moon_pearl', name: '寒月冰魄珠', cost: 8200, unlocked: false, effect: '【新增珍玩】暴擊率 +7%，寒冰抗性提升。' },
+      { id: 'ashen_dragon_scale', name: '燼龍逆鱗', cost: 9600, unlocked: false, effect: '【新增珍玩】攻擊力 +16，火焰傷害提升。' },
+      { id: 'void_monk_bell', name: '無相鎮心鈴', cost: 10800, unlocked: false, effect: '【新增珍玩】奇術冷卻縮短，受到攻擊時有機會減免傷害。' },
+      { id: 'sun_eater_feather', name: '吞日神羽', cost: 12800, unlocked: false, effect: '【新增珍玩】暴擊傷害 +35%，滿血時攻擊力額外提升。' },
+      { id: 'chaos_heart_curio', name: '混沌歸元心', cost: 26000, unlocked: false, effect: '【新增終極珍玩】攻擊力 +35、暴擊率 +12%、氣血上限 +420。' }
+
+      ,{ id: 'qilin_jade_seal', name: '麒麟鎮岳玉印', cost: 11800, unlocked: false, effect: '防禦力 +30，氣血上限 +260。' }
+      ,{ id: 'moon_devourer_orb', name: '吞月玄珠', cost: 14800, unlocked: false, effect: '暴擊率 +9%，奇術冷卻縮短。' }
+      ,{ id: 'phoenix_eternal_feather', name: '不死涅槃神羽', cost: 24000, unlocked: false, effect: '攻擊力 +40、暴擊率 +12%、氣血上限 +360。' }
+,
+      { id: 'azure_dragon_orb', name: '青龍鎮雷珠', cost: 4600, unlocked: false, effect: '雷電傷害 +12%，雷電抗性 +10%。' },
+      { id: 'white_bone_reliquary', name: '白骨舍利匣', cost: 5200, unlocked: false, effect: '氣血上限 +180，受到致命傷害時保留少量氣血。' },
+      { id: 'nine_tail_fan_charm', name: '九尾狐火玉', cost: 6400, unlocked: false, effect: '暴擊率 +6%，火焰傷害 +12%。' },
+      { id: 'starfall_compass', name: '墜星司命盤', cost: 7200, unlocked: false, effect: '奇術冷卻縮短 12%，奇術傷害 +15%。' },
+      { id: 'iron_peak_medallion', name: '鐵嶽不動牌', cost: 8600, unlocked: false, effect: '防禦力 +28，重棍霸體減傷 +12%。' },
+      { id: 'nether_flame_bead', name: '九幽冥火珠', cost: 9800, unlocked: false, effect: '火焰傷害 +18%，灼燒持續時間延長。' },
+      { id: 'lotus_immortal_pendant', name: '天池蓮華佩', cost: 11200, unlocked: false, effect: '氣血上限 +220，飲酒回復效果 +10%。' },
+      { id: 'thunder_tortoise_shell', name: '雷澤玄龜甲片', cost: 12800, unlocked: false, effect: '防禦力 +35，雷電抗性 +20%。' },
+      { id: 'phoenix_nirvana_feather', name: '鳳皇涅槃羽', cost: 16800, unlocked: false, effect: '暴擊傷害 +35%，擊敗妖王回復 12% 氣血。' },
+      { id: 'primordial_chaos_core', name: '太初混沌本源核', cost: 32000, unlocked: false, effect: '【終極珍玩】攻擊力 +35、暴擊率 +12%、氣血上限 +360。' },
+      { id: 'zeus_olympus_crown', name: '宙斯·奧林帕斯神王冠', cost: 999999, unlocked: false, effect: '【最強珍玩 1/3】攻擊力 +120、暴擊率 +30%、暴擊傷害 +100%。' },
+      { id: 'zeus_thunder_heart', name: '宙斯·萬雷本源心', cost: 999998, unlocked: false, effect: '【最強珍玩 2/3】氣血上限 +1800、防禦力 +150，受到傷害大幅降低。' },
+      { id: 'zeus_divine_scepter', name: '宙斯·神王權杖碎片', cost: 999997, unlocked: false, effect: '【最強珍玩 3/3】雷電傷害 +100%、奇術冷卻縮短 80%，擊中必定觸發神罰雷擊。' }
+
+      ,{ id: 'moon_bell_curio', name: '月鐘鎮魂鈴', cost: 1550, unlocked: false, effect: '防禦力 +9，奇術上限 +4。' }
+      ,{ id: 'lotus_prison_bead', name: '紫蓮獄心珠', cost: 5200, unlocked: false, effect: '氣血上限 +150，奇術上限 +8。' }
+      ,{ id: 'blackglass_oracle_charm', name: '黑曜陰陽符', cost: 8200, unlocked: false, effect: '攻擊力 +16，暴擊率 +4%。' }
+
     ];
 
     const UPGRADES = [
-      { id: 'hpLv', name: '根基·氣血壯體', desc: '每級提升 24 點最大氣血（滿級 +2,400）', baseCost: 90, stepCost: 28, max: 100 },
-      { id: 'atkLv', name: '根基·武藝精進', desc: '每級提升 2 點基礎攻擊力（滿級 +200）', baseCost: 110, stepCost: 33, max: 100 },
-      { id: 'stamLv', name: '根基·氣力綿長', desc: '每級提升 3 點體力上限、3% 回體速度與 0.6% 移動速度', baseCost: 83, stepCost: 25, max: 100 },
-      { id: 'critLv', name: '根基·火眼金睛', desc: '每級提升 0.8% 暴擊率與 2.4% 暴擊傷害', baseCost: 121, stepCost: 36, max: 100 },
-      { id: 'heavyLv', name: '棍法·蓄勢破軍', desc: '每級提升 2.4% 蓄力重棍與切手識破傷害，棍勢累積速度 +0.8%', baseCost: 132, stepCost: 39, max: 100 },
-      { id: 'manaLv', name: '奇術·靈台清明', desc: '每級提升 3 點奇術上限（滿級 +300）', baseCost: 99, stepCost: 31, max: 100 }
+      { id: 'hpLv', name: '根基·氣血壯體', desc: '每級提升 24 點最大氣血（滿級 +7,200）', baseCost: 77, stepCost: 24, max: 300 },
+      { id: 'atkLv', name: '根基·武藝精進', desc: '每級提升 2 點基礎攻擊力（滿級 +600）', baseCost: 94, stepCost: 28, max: 300 },
+      { id: 'stamLv', name: '根基·氣力綿長', desc: '每級提升 3 點體力上限、3% 回體速度與 0.6% 移動速度', baseCost: 71, stepCost: 21, max: 300 },
+      { id: 'critLv', name: '根基·火眼金睛', desc: '每級提升 0.8% 暴擊率與 2.4% 暴擊傷害', baseCost: 103, stepCost: 31, max: 300 },
+      { id: 'heavyLv', name: '棍法·蓄勢破軍', desc: '每級提升 2.4% 蓄力重棍與切手識破傷害，棍勢累積速度 +0.8%', baseCost: 112, stepCost: 33, max: 300 },
+      { id: 'manaLv', name: '奇術·靈台清明', desc: '每級提升 3 點奇術上限（滿級 +900）', baseCost: 84, stepCost: 26, max: 300 }
     ];
 
     const MODIFIERS = [
@@ -819,14 +1161,16 @@
     ];
 
     // =========================================================================
-    // 3. 遊戲全域狀態（初始金錢為 0、初始奇術/神通全數未解鎖、直接進入可玩戰鬥）
+    // 3. 遊戲全域狀態（首次開啟預設選中完整劇情，先顯示初始設定面板）
     // =========================================================================
     const state = {
       essence: 0, // 初始金錢（靈蘊）為 0
+      farming: false, fieldMobs: [], mobSpawnTimer: 0,
       ngPlus: 1,
-      mode: 'duel', // duel | gauntlet_all | gauntlet_ch7 | gauntlet_ch9 | endless
+      mode: 'gauntlet_all', // 首次開啟預設完整劇情，從第一章開始
       gauntletList: [],
       gauntletIndex: 0,
+      storyEnding: false,
       endlessWave: 1,
       armoryTab: 'bosses',
       chapterFilter: 0,
@@ -875,6 +1219,19 @@
     // =========================================================================
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+    // Safari / older WebView 相容：沒有 roundRect 時改用一般圓角路徑。
+    if (ctx && !ctx.roundRect) {
+      ctx.roundRect = function(x, y, w, h, r) {
+        const radius = Math.max(0, Math.min(Number(r) || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+        this.moveTo(x + radius, y);
+        this.arcTo(x + w, y, x + w, y + h, radius);
+        this.arcTo(x + w, y + h, x, y + h, radius);
+        this.arcTo(x, y + h, x, y, radius);
+        this.arcTo(x, y, x + w, y, radius);
+        this.closePath();
+        return this;
+      };
+    }
     let W = window.innerWidth;
     let H = window.innerHeight;
     let groundY = Math.round(H * 0.77);
@@ -899,7 +1256,8 @@
       focus: 0,
       lastOrbCount: 0,
       gourdRegenTimer: 0,
-      stance: 'smash', // smash | pillar | thrust | sweep | vajra
+      stance: 'smash', // 九大棍法
+      unlockedStances: new Set(['smash']),
       lightStep: 0,
       lightResetTimer: 0,
       attackCooldown: 0,
@@ -913,6 +1271,7 @@
       gourdCharges: 4,
       maxGourdCharges: 4,
       invisibleTimer: 0,
+      bossImmobilizedTimer: 0,
       rockSolidTimer: 0,
       buffAtkTimer: 0,
       spellBinderActive: false,
@@ -949,7 +1308,8 @@
       immobilizedTimer: 0,
       poisonTimer: 0,
       burnTimer: 0,
-      specialCooldown: 3.5
+      specialCooldown: 3.5,
+      greatSageSkillCycle: 0
     };
 
     function resizeCanvas() {
@@ -969,11 +1329,13 @@
     let floatingTexts = [];
     let projectiles = [];
     let clones = [];
+    let bossClones = [];
     let decoys = [];
     let groundCracks = [];
     let hazardPillars = [];
     let ringOfFire = null;
 
+    // 劈棍為初始棍法，其餘棍法需使用靈蘊解鎖。
     // =========================================================================
     // 5. 屬性與裝備計算
     // =========================================================================
@@ -1045,6 +1407,9 @@
       if (curios.includes('iron_peak_core')) { def += 18; maxHp += 140; }
       if (curios.includes('dragon_emperor_scale')) { atk += 18; critRate += 0.06; }
       if (curios.includes('primordial_eye')) { atk += 20; critRate += 0.08; critDmg += 0.25; }
+      if (curios.includes('moon_bell_curio')) { def += 9; maxMana += 4; }
+      if (curios.includes('lotus_prison_bead')) { maxHp += 150; maxMana += 8; }
+      if (curios.includes('blackglass_oracle_charm')) { atk += 16; critRate += 0.04; }
       if (curios.includes('phoenix_nirvana_core')) { atk += 45; critRate += 0.15; critDmg += 0.45; maxHp += 500; }
 
       if (state.selected.modifiers.has('glass_cannon')) critDmg += 0.50;
@@ -1056,7 +1421,15 @@
     // =========================================================================
     // 6. 戰鬥初始化與試煉模式控制
     // =========================================================================
+
+    function currentFarmChapter(){const n=BOSSES.filter(b=>state.unlocked.defeatedBosses.has(b.id)).length;return Math.max(1,Math.min(7,1+Math.floor(n/4)));}
+    function spawnFieldMob(){const ch=currentFarmChapter();const data=[['山精','#84cc16',85,1,5],['巡山小妖','#a3a3a3',110,2,7],['狼斥候','#d6a34a',145,3,9],['黃沙鼠妖','#ca8a04',180,4,11],['小天兵','#60a5fa',230,5,13],['幽冥巡卒','#a78bfa',300,7,16],['古域妖兵','#f97316',390,9,19]][ch-1];const [name,color,hp,coin,atk]=data;state.fieldMobs.push({name,color,hp,maxHp:hp,coin,atk,x:W*.58+Math.random()*W*.28,y:groundY,hit:0,attackCd:1.2,dead:false});}
+    function toggleFieldFarming(){state.farming=!state.farming;state.fieldMobs=[];state.mobSpawnTimer=0;state.paused=false;state.battleOver=false;if(state.farming){for(let i=0;i<3;i++)spawnFieldMob();boss.attackState='idle';boss.vx=0;spawnFloatingText(player.x,player.y-120,'🌿 野外除妖開始！','#86efac',1.3);}else initBattle(true);}
+    function updateFieldMobs(dt){if(!state.farming)return;state.mobSpawnTimer-=dt;if(state.mobSpawnTimer<=0&&state.fieldMobs.length<5){spawnFieldMob();state.mobSpawnTimer=2.2;}state.fieldMobs=state.fieldMobs.filter(m=>!m.dead);for(const m of state.fieldMobs){m.hit=Math.max(0,m.hit-dt);m.attackCd-=dt;const dx=player.x-m.x;if(Math.abs(dx)>75)m.x+=Math.sign(dx)*Math.min(85,Math.abs(dx)*.65)*dt;else if(m.attackCd<=0&&Math.abs(player.y-m.y)<90){m.attackCd=1.7;if(player.invulnTimer<=0)damagePlayer(m.atk);}m.x=Math.max(45,Math.min(W-45,m.x));}}
+    function drawFieldMobs(){if(!state.farming)return;for(const m of state.fieldMobs){ctx.save();ctx.translate(m.x,m.y);ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,0,25,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=m.hit>0?'#fff':m.color;ctx.strokeStyle='#292524';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-17,-58,34,48,9);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,-72,17,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#1c1917';ctx.beginPath();ctx.arc(-6,-74,2.5,0,Math.PI*2);ctx.arc(6,-74,2.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#450a0a';ctx.fillRect(-22,-96,44,4);ctx.fillStyle='#ef4444';ctx.fillRect(-22,-96,44*Math.max(0,m.hp/m.maxHp),4);ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(m.name,0,-103);ctx.restore();}}
+
     function initBattle(preservePlayerVitals = false) {
+      state.farming=false; state.fieldMobs=[];
       document.getElementById('battleResultBox').classList.add('hidden');
       state.battleOver = false;
       state.paused = false;
@@ -1117,7 +1490,7 @@
 
       // 決定當前妖王
       let bData = BOSSES.find(b => b.id === state.selected.bossId) || BOSSES[0];
-      if (state.mode === 'gauntlet_all' || state.mode === 'gauntlet_ch7' || state.mode === 'gauntlet_ch9') {
+      if (state.mode === 'gauntlet_all' || state.mode === 'gauntlet_ch7' || state.mode === 'gauntlet_ch9' || state.mode === 'gauntlet_ch10') {
         const bId = state.gauntletList[state.gauntletIndex] || BOSSES[0].id;
         bData = BOSSES.find(b => b.id === bId) || BOSSES[0];
         state.selected.bossId = bData.id;
@@ -1126,7 +1499,7 @@
         state.selected.bossId = bData.id;
       }
 
-      const ngScale = 1 + (state.ngPlus - 1) * 0.35;
+      const ngScale = 1 + (Math.max(1, Math.min(10, state.ngPlus)) - 1) * 0.35;
       const waveScale = state.mode === 'endless' ? (1 + (state.endlessWave - 1) * 0.18) : 1;
       const enrageMod = state.selected.modifiers.has('enraged_boss');
 
@@ -1157,6 +1530,7 @@
       boss.poisonTimer = 0;
       boss.burnTimer = 0;
       boss.specialCooldown = 3.6 / boss.atkFreq;
+      boss.greatSageSkillCycle = 0;
 
       particles = [];
       slashEffects = [];
@@ -1164,6 +1538,7 @@
       floatingTexts = [];
       projectiles = [];
       clones = [];
+      bossClones = [];
       decoys = [];
       groundCracks = [];
       hazardPillars = [];
@@ -1177,11 +1552,88 @@
       triggerPhaseBanner(modeTag, bData.name);
     }
 
+    // 完整劇情模式：章節敘事為本遊戲新增的原創串接文本。
+    const STORY_CHAPTERS = {
+      1: {
+        title: '第一章 · 黑風山',
+        body: '天地失序，六根蒙塵。你在破敗山道醒來，耳邊只剩古鐘與風聲。黑風山的妖物盤踞古寺，傳聞金池長老覬覦袈裟，黑熊精則守著一段被刻意抹去的因果。\n\n牯護院的巨斧，是你踏上天命之路的第一道門。循著山澗、竹林與古寺的線索前行，尋回失落的力量，直面黑風山深處的真相。',
+      },
+      2: {
+        title: '第二章 · 黃風嶺',
+        body: '離開黑風山後，黃沙遮天蔽日。黃風嶺的百姓在風沙與妖患間苟延殘喘，古國覆滅的怨念化作群妖。沙國父子、虎妖與石怪各據一方，而黃風大聖掌握著足以改變戰局的神風。\n\n穿過荒村、寺院與沙海，尋找風沙背後被封存的因果。',
+      },
+      3: {
+        title: '第三章 · 小西天',
+        body: '風沙散去，眼前卻是冰封的苦海與高聳的浮屠界。有人以清規為名囚禁眾生，有人以慈悲為名掩藏執念。亢金龍、諸位魔將與黃眉接連阻路，真假、善惡與信念逐漸失去界線。\n\n你必須在寒獄與雷音之間辨明自己的心，不能讓另一個「天命」替你作主。',
+      },
+      4: {
+        title: '第四章 · 盤絲嶺',
+        body: '盤絲嶺蛛網蔽日，舊情與宿怨糾纏成結。盤絲洞的姐妹各有苦衷，豬八戒也被往事牽引。毒敵大王、小黃龍與百眼魔君守著層層關隘，逼你看清情義背後的代價。\n\n斬斷蛛絲並不等於斬斷因果；真正困住人的，往往是心中不肯放下的念。',
+      },
+      5: {
+        title: '第五章 · 火焰山',
+        body: '火焰山烈焰不息，牛魔一家的舊帳再次燃起。天庭的安排、親族的選擇與紅孩兒的執念交疊成劫。戰車、陰陽魚與夜叉王接連現身，三昧真火將所有退路焚成灰燼。\n\n要穿越火海，你得承認有些恩怨無法靠勝負化解。',
+      },
+      6: {
+        title: '第六章 · 花果山',
+        body: '群山雲開，故地花果山終於現於眼前。六根散落，舊日齊天大聖的傳說只剩殘片。王靈官、山中異獸、二郎真君與四大天王逐一考驗你的決心，水簾洞深處更有一場無法逃避的重逢。\n\n當大聖殘軀站在面前，你要回答的不是能否取勝，而是願意成為怎樣的自己。',
+      },
+      7: {
+        title: '第七章 · 太古秘境',
+        body: '六根之謎尚未平息，天地裂隙卻開啟了太古秘境。袁洪以神力試探你的根基，六耳獼猴化作心魔映照你的恐懼，九幽燭龍掌管晝夜，最後只剩盤古殘念鎮守混沌。\n\n這是超越舊傳說的試煉：若要開出自己的天地，便先直面心中最古老的混沌。',
+      },
+      8: {
+        title: '第八章 · 幽篁秘境',
+        body: '穿越太古裂隙，你來到幽篁秘境。竹影之下，雷龜鎮海，天蟾吞月，無相之君隱去形貌與來歷。此地沒有熟悉的路標，只有一條條被遺忘的因果支流。\n\n擊破秘境守關者，才能讓通往萬象妖域的道路重新顯現。',
+      },
+      9: {
+        title: '第九章 · 萬象妖域',
+        body: '萬象妖域收納著諸界殘存的妖氣。九尾狐以赤焰惑人，花妖后以毒霧困心，巨靈神以山嶽之軀阻路，墜星道人引群星為刃。最深處，太初龍帝等待著吞沒一切秩序。\n\n當萬象歸一，你終於看見不死神域的入口。',
+      },
+      10: {
+        title: '第十章 · 不死神域',
+        body: '神域之門在涅槃火中開啟。不死鳳凰·涅槃天尊以三重神火試煉來者：羽刃如雨，鳳火焚天，最後則是永恆不滅的涅槃之力。\n\n這不是替舊天命尋找新的主人，而是終結輪迴、由自己寫下答案的最後一戰。',
+      }
+    };
+
+    function showStoryCard(chapterIndex, ending = false) {
+      const chapter = STORY_CHAPTERS[chapterIndex];
+      document.getElementById('storyHeading').textContent = ending ? '天命終章 · 新的開始' : chapter.title;
+      document.getElementById('storyBody').textContent = ending
+        ? '不死鳳凰的神火終於熄滅。從黑風山出發的旅程，穿過十方妖域與太古混沌，至此迎來終點。\n\n六根歸位，舊日傳說落幕。你不再只是追逐天命之人——此刻起，命運由你自己執筆。'
+        : chapter.body;
+      document.querySelector('#storyModal button').textContent = ending ? '返回試煉選單' : '踏入下一段旅程';
+      state.storyEnding = ending;
+      state.paused = true;
+      document.getElementById('storyModal').classList.remove('hidden');
+    }
+
+    function continueStory() {
+      document.getElementById('storyModal').classList.add('hidden');
+      if (state.storyEnding) {
+        state.storyEnding = false;
+        state.ngPlus = Math.min(10, state.ngPlus + 1);
+        state.mode = 'duel';
+        document.getElementById('hudModeLabel').textContent = '單挑試煉';
+        openModal('modeModal');
+        return;
+      }
+      state.paused = false;
+    }
+
+    function setNgPlus(value) {
+      state.ngPlus = Math.max(1, Math.min(10, Number(value) || 1));
+      const selector = document.getElementById('ngPlusSelect');
+      if (selector) selector.value = String(state.ngPlus);
+      const hud = document.getElementById('hudNgPlus');
+      if (hud) hud.textContent = `${state.ngPlus}周目`;
+    }
+
     function selectGameMode(mode) {
       state.mode = mode;
       const labels = {
         duel: '單挑試煉',
-        gauntlet_all: '五十九妖連戰',
+        gauntlet_all: '完整劇情',
         gauntlet_ch7: '太古神話連戰',
         gauntlet_ch9: '萬象妖域連戰',
         gauntlet_ch10: '不死神域終極連戰',
@@ -1189,7 +1641,7 @@
       };
       document.getElementById('hudModeLabel').textContent = labels[mode] || '單挑試煉';
       if (mode === 'gauntlet_all') {
-        state.gauntletList = BOSSES.map(b => b.id);
+        state.gauntletList = BOSSES.map(b => b.id); // BOSSES 已按章節順序排列，從第一章開始
         state.gauntletIndex = 0;
       } else if (mode === 'gauntlet_ch7') {
         state.gauntletList = BOSSES.filter(b => b.chIdx === 7).map(b => b.id);
@@ -1205,6 +1657,7 @@
       }
       closeModal('modeModal');
       initBattle(false);
+      if (mode === 'gauntlet_all') showStoryCard(1);
     }
 
     function retryCurrentBattle() {
@@ -1212,14 +1665,26 @@
     }
 
     function proceedNextBattle() {
-      if (state.mode === 'gauntlet_all' || state.mode === 'gauntlet_ch7' || state.mode === 'gauntlet_ch9') {
+      if (state.mode === 'gauntlet_all' || state.mode === 'gauntlet_ch7' || state.mode === 'gauntlet_ch9' || state.mode === 'gauntlet_ch10') {
+        const previousBoss = BOSSES.find(b => b.id === state.selected.bossId);
         state.gauntletIndex++;
-        if (state.gauntletIndex >= state.gauntletList.length) {
-          state.ngPlus++;
-          state.gauntletIndex = 0;
-          triggerPhaseBanner('輪迴再啟', `踏入第 ${state.ngPlus} 周目！`);
+        if (state.mode === 'gauntlet_all' && state.gauntletIndex >= state.gauntletList.length) {
+          document.getElementById('battleResultBox').classList.add('hidden');
+          showStoryCard(10, true);
+          return;
         }
+        if (state.gauntletIndex >= state.gauntletList.length) {
+          state.ngPlus = Math.min(10, state.ngPlus + 1);
+          state.gauntletIndex = 0;
+          triggerPhaseBanner('輪迴再啟', state.ngPlus >= 10 ? '踏入第 10 周目·極限難度！' : `踏入第 ${state.ngPlus} 周目！`);
+          const selector = document.getElementById('ngPlusSelect');
+          if (selector) selector.value = String(state.ngPlus);
+        }
+        const nextBoss = BOSSES.find(b => b.id === state.gauntletList[state.gauntletIndex]);
         initBattle(true);
+        if (state.mode === 'gauntlet_all' && previousBoss && nextBoss && previousBoss.chIdx !== nextBoss.chIdx) {
+          showStoryCard(nextBoss.chIdx);
+        }
       } else if (state.mode === 'endless') {
         state.endlessWave++;
         initBattle(true);
@@ -1232,85 +1697,54 @@
     }
 
     // =========================================================================
-    // 7. 五大棍法、輕棍連招、識破、蓄力重棍與神通招式
+    // 7. 九大棍法、輕棍連招、識破、蓄力重棍與神通招式
     // =========================================================================
     function getStanceConfig(stance) {
+      // 先獨立判斷四種特殊棍法，避免被掃棍分支包住而錯誤回傳罡棍紫色設定。
+      const special = {
+        jump: { name: '跳棍法', lightMult: 1.18, heavyMults: [0, 4.0, 6.2, 9.0, 11.8], seeThroughMult: 3.7, lightReach: 230, heavyReachBase: 315, staggerMult: 1.2, cooldown: 0.19, critBonus: 0.12, color: '#22d3ee', subColor: '#f0fdfa', slashStyle: 'jumping_arc' },
+        greatSage: { name: '大聖棍法', lightMult: 1.35, heavyMults: [0, 4.8, 7.2, 10.8, 14.0], seeThroughMult: 4.5, lightReach: 245, heavyReachBase: 350, staggerMult: 1.5, cooldown: 0.22, critBonus: 0.16, color: '#facc15', subColor: '#f97316', slashStyle: 'great_sage_golden' },
+        phoenix: { name: '不死鳳凰棍法', lightMult: 1.28, heavyMults: [0, 4.6, 7.0, 10.5, 13.8], seeThroughMult: 4.3, lightReach: 255, heavyReachBase: 365, staggerMult: 1.35, cooldown: 0.23, critBonus: 0.14, color: '#f97316', subColor: '#fde047', slashStyle: 'phoenix_flame' },
+        zeus: { name: '宙斯棍法', lightMult: 1.32, heavyMults: [0, 4.7, 7.1, 10.7, 14.2], seeThroughMult: 4.6, lightReach: 285, heavyReachBase: 400, staggerMult: 1.4, cooldown: 0.20, critBonus: 0.20, color: '#38bdf8', subColor: '#f0f9ff', slashStyle: 'zeus_thunder' }
+      };
+      if (special[stance]) return special[stance];
+
       if (stance === 'smash') {
         return {
-          name: '劈棍式',
-          lightMult: 1.16,
-          heavyMults: [0, 4.2, 6.4, 9.2, 12.0],
-          seeThroughMult: 3.8,
-          lightReach: 205,
-          heavyReachBase: 285,
-          staggerMult: 1.35,
-          cooldown: 0.24,
-          critBonus: 0.04,
-          color: '#fbbf24',
-          subColor: '#f97316',
+          name: '劈棍式', lightMult: 1.16, heavyMults: [0, 4.2, 6.4, 9.2, 12.0],
+          seeThroughMult: 3.8, lightReach: 205, heavyReachBase: 285, staggerMult: 1.35,
+          cooldown: 0.24, critBonus: 0.04, color: '#fbbf24', subColor: '#f97316',
           slashStyle: 'smash_overhead'
         };
       }
       if (stance === 'pillar') {
         return {
-          name: '立棍式',
-          lightMult: 1.02,
-          heavyMults: [0, 3.4, 5.1, 7.3, 9.5],
-          seeThroughMult: 3.1,
-          lightReach: 225,
-          heavyReachBase: 330,
-          staggerMult: 1.15,
-          cooldown: 0.23,
-          critBonus: 0.06,
-          color: '#38bdf8',
-          subColor: '#fde047',
+          name: '立棍式', lightMult: 1.02, heavyMults: [0, 3.4, 5.1, 7.3, 9.5],
+          seeThroughMult: 3.1, lightReach: 225, heavyReachBase: 330, staggerMult: 1.15,
+          cooldown: 0.23, critBonus: 0.06, color: '#38bdf8', subColor: '#fde047',
           slashStyle: 'pillar_whirlwind'
         };
       }
       if (stance === 'thrust') {
         return {
-          name: '戳棍式',
-          lightMult: 1.08,
-          heavyMults: [0, 3.6, 5.4, 7.8, 10.2],
-          seeThroughMult: 3.6,
-          lightReach: 265,
-          heavyReachBase: 390,
-          staggerMult: 1.0,
-          cooldown: 0.19,
-          critBonus: 0.18,
-          color: '#a5f3fc',
-          subColor: '#facc15',
+          name: '戳棍式', lightMult: 1.08, heavyMults: [0, 3.6, 5.4, 7.8, 10.2],
+          seeThroughMult: 3.6, lightReach: 265, heavyReachBase: 390, staggerMult: 1.0,
+          cooldown: 0.19, critBonus: 0.18, color: '#a5f3fc', subColor: '#facc15',
           slashStyle: 'thrust_pierce'
         };
       }
       if (stance === 'sweep') {
         return {
-          name: '掃棍式',
-          lightMult: 1.06,
-          heavyMults: [0, 3.2, 4.9, 7.0, 9.2],
-          seeThroughMult: 3.3,
-          lightReach: 235,
-          heavyReachBase: 345,
-          staggerMult: 1.1,
-          cooldown: 0.20,
-          critBonus: 0.10,
-          color: '#4ade80',
-          subColor: '#fde047',
+          name: '掃棍式', lightMult: 1.06, heavyMults: [0, 3.2, 4.9, 7.0, 9.2],
+          seeThroughMult: 3.3, lightReach: 235, heavyReachBase: 345, staggerMult: 1.1,
+          cooldown: 0.20, critBonus: 0.10, color: '#4ade80', subColor: '#fde047',
           slashStyle: 'sweep_gale'
         };
       }
       return {
-        name: '罡棍式',
-        lightMult: 1.22,
-        heavyMults: [0, 4.5, 6.8, 9.8, 12.8],
-        seeThroughMult: 4.0,
-        lightReach: 215,
-        heavyReachBase: 310,
-        staggerMult: 1.45,
-        cooldown: 0.26,
-        critBonus: 0.08,
-        color: '#c084fc',
-        subColor: '#fde047',
+        name: '罡棍式', lightMult: 1.22, heavyMults: [0, 4.5, 6.8, 9.8, 12.8],
+        seeThroughMult: 4.0, lightReach: 215, heavyReachBase: 310, staggerMult: 1.45,
+        cooldown: 0.26, critBonus: 0.08, color: '#facc15', subColor: '#fde047',
         slashStyle: 'vajra_colossus'
       };
     }
@@ -1328,7 +1762,32 @@
       }
     }
 
+    const STANCE_COSTS = { pillar: 1200, thrust: 1500, sweep: 1800, vajra: 2600, jump: 3200, greatSage: 5200, phoenix: 6800, zeus: 8000 };
+    const STANCE_BUTTONS = {
+      smash: 'btnStanceSmash', pillar: 'btnStancePillar', thrust: 'btnStanceThrust',
+      sweep: 'btnStanceSweep', vajra: 'btnStanceVajra', jump: 'btnStanceJump',
+      greatSage: 'btnStanceGreatSage', phoenix: 'btnStancePhoenix', zeus: 'btnStanceZeus'
+    };
+    const STANCE_LABELS = { smash: '劈棍', pillar: '立棍', thrust: '戳棍', sweep: '掃棍', vajra: '罡棍', jump: '跳棍法', greatSage: '大聖棍法', phoenix: '不死鳳凰', zeus: '宙斯棍法' };
+
+    function unlockStance(stance) {
+      if (player.unlockedStances.has(stance)) { setStance(stance); return; }
+      const cost = STANCE_COSTS[stance];
+      if (state.essence < cost) {
+        spawnFloatingText(player.x, player.y - 90, `靈蘊不足！需要 ${cost}`, '#fb7185', 1.1);
+        playTone(120, 'sawtooth', 0.16, 0.08);
+        return;
+      }
+      state.essence -= cost;
+      player.unlockedStances.add(stance);
+      updateStanceButtons();
+      updateHUD();
+      setStance(stance);
+      spawnFloatingText(player.x, player.y - 125, `${STANCE_LABELS[stance]}已解鎖`, '#facc15', 1.2);
+    }
+
     function setStance(stance) {
+      if (!player.unlockedStances.has(stance)) { unlockStance(stance); return; }
       player.stance = stance;
       updateStanceButtons();
       const cfg = getStanceConfig(stance);
@@ -1337,22 +1796,81 @@
     }
 
     function updateStanceButtons() {
-      const map = {
-        smash: 'btnStanceSmash',
-        pillar: 'btnStancePillar',
-        thrust: 'btnStanceThrust',
-        sweep: 'btnStanceSweep',
-        vajra: 'btnStanceVajra'
-      };
-      Object.keys(map).forEach(k => {
-        const btn = document.getElementById(map[k]);
+      Object.keys(STANCE_BUTTONS).forEach(k => {
+        const btn = document.getElementById(STANCE_BUTTONS[k]);
         if (!btn) return;
-        if (player.stance === k) {
-          btn.className = 'py-0.5 rounded text-[9px] sm:text-[10px] font-black border transition bg-amber-500/35 border-amber-300 text-amber-100';
-        } else {
-          btn.className = 'py-0.5 rounded text-[9px] sm:text-[10px] font-bold border transition bg-stone-900/80 border-stone-700 text-stone-400';
-        }
+        const unlocked = player.unlockedStances.has(k);
+        const selected = player.stance === k;
+        btn.textContent = k === 'smash' ? '劈棍' : `${STANCE_LABELS[k]}${unlocked ? '' : ' 🔒'}`;
+        btn.title = unlocked ? `切換至${STANCE_LABELS[k]}` : `花費 ${STANCE_COSTS[k].toLocaleString()} 靈蘊解鎖`;
+        btn.onclick = () => unlocked ? setStance(k) : unlockStance(k);
+        btn.className = `py-1 rounded text-[9px] sm:text-[10px] font-bold border transition ${selected ? 'bg-amber-500/35 border-amber-300 text-amber-100' : (unlocked ? 'bg-stone-800 border-emerald-600/60 text-emerald-200' : 'bg-stone-900/80 border-stone-700 text-stone-500')}`;
       });
+    }
+
+    // 四種特殊棍法的專屬視覺爆發：直接使用各自色系，不套用通用紫色光暈
+    function spawnStanceVisualBurst(x, y, facing, stance, power = 1) {
+      // 四大棍法使用完全分離的色盤與大型輪廓特效，避免紫色通用底光。
+      const palettes = {
+        jump: ['#0891b2', '#22d3ee', '#a5f3fc', '#ffffff'],
+        greatSage: ['#b45309', '#f59e0b', '#facc15', '#fff7ae'],
+        phoenix: ['#b91c1c', '#ea580c', '#fbbf24', '#fff7ae'],
+        zeus: ['#1d4ed8', '#38bdf8', '#bae6fd', '#ffffff']
+      };
+      const colors = palettes[stance];
+      if (!colors) return;
+
+      const duration = stance === 'phoenix' ? 1.05 : 0.88;
+      const base = (stance === 'jump' ? 120 : stance === 'greatSage' ? 165 : stance === 'phoenix' ? 185 : 175) * power;
+
+      // 主衝擊環與第二層能量環，讓每次出招都能清楚看見特效。
+      shockwaves.push({ x, y, r: 8, maxR: base, color: colors[1], life: duration, maxLife: duration });
+      shockwaves.push({ x: x + facing * 22, y: y - 13, r: 4, maxR: base * 0.72, color: colors[3], life: duration * 0.72, maxLife: duration * 0.72 });
+      if (stance === 'greatSage' || stance === 'phoenix' || stance === 'zeus') {
+        shockwaves.push({ x: x + facing * 48, y: y + 10, r: 5, maxR: base * 1.18, color: colors[0], life: duration * 0.82, maxLife: duration * 0.82 });
+      }
+
+      // 四種不同的粒子運動方向與數量。
+      const count = Math.round((stance === 'phoenix' ? 54 : stance === 'zeus' ? 48 : stance === 'greatSage' ? 44 : 34) * Math.min(1.7, power));
+      for (let i = 0; i < count; i++) {
+        const a = Math.PI * 2 * i / count + (Math.random() - 0.5) * 0.32;
+        let speed = 130 + Math.random() * 310;
+        let vx = Math.cos(a) * speed + facing * 55;
+        let vy = Math.sin(a) * speed;
+        if (stance === 'phoenix') { vy -= 105 + Math.random() * 100; vx += facing * 45; }
+        if (stance === 'greatSage') { vx += facing * 110; vy *= 0.78; }
+        if (stance === 'zeus') { speed *= 1.18; vx = Math.cos(a) * speed; vy = Math.sin(a) * speed; }
+        if (stance === 'jump') { vy -= 95; vx += facing * 85; }
+        particles.push({
+          x: x + Math.cos(a) * 15, y: y + Math.sin(a) * 12,
+          vx, vy,
+          r: (stance === 'phoenix' ? 3.4 : 2.8) + Math.random() * 4.2,
+          color: colors[i % colors.length],
+          life: duration * (0.72 + Math.random() * 0.5),
+          maxLife: duration
+        });
+      }
+
+      // 大聖：金箍環星芒；鳳凰：向上噴發的火羽；宙斯：垂直雷擊；跳棍：向上氣流。
+      if (stance === 'greatSage') {
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI * 2 * i) / 8;
+          particles.push({ x: x + Math.cos(a) * 48, y: y + Math.sin(a) * 34, vx: Math.cos(a) * 35, vy: Math.sin(a) * 35 - 25, r: 5 + (i % 2) * 2, color: i % 2 ? '#fff7ae' : '#f59e0b', life: 0.9, maxLife: 0.9 });
+        }
+      } else if (stance === 'phoenix') {
+        for (let i = 0; i < 13; i++) {
+          const spread = (i - 6) * 0.16;
+          particles.push({ x: x + facing * spread * 65, y: y + 15, vx: facing * spread * 90, vy: -180 - Math.random() * 230, r: 4 + Math.random() * 4, color: ['#dc2626','#f97316','#fbbf24','#fff7ae'][i % 4], life: 1.0, maxLife: 1.0 });
+        }
+      } else if (stance === 'zeus') {
+        for (let i = 0; i < 7; i++) {
+          particles.push({ x: x + (i - 3) * 24, y: y - 115 - Math.random() * 90, vx: (Math.random() - 0.5) * 55, vy: 250 + Math.random() * 180, r: 4 + Math.random() * 3, color: i % 2 ? '#ffffff' : '#7dd3fc', life: 0.58, maxLife: 0.58 });
+        }
+      } else if (stance === 'jump') {
+        for (let i = 0; i < 8; i++) {
+          particles.push({ x: x - facing * (i * 10), y: y + 28 + i * 3, vx: facing * (150 + i * 18), vy: -90 - i * 22, r: 3 + Math.random() * 3, color: i % 2 ? '#cffafe' : '#22d3ee', life: 0.72, maxLife: 0.72 });
+        }
+      }
     }
 
     function performLightAttack() {
@@ -1399,11 +1917,14 @@
         color: player.transformId ? '#fb923c' : stCfg.color,
         subColor: stCfg.subColor,
         style: stCfg.slashStyle,
-        width: player.lightStep === 5 ? 16 : 10,
-        life: 0.22,
-        maxLife: 0.22,
+        width: player.lightStep === 5 ? 23 : 16,
+        life: 0.68,
+        maxLife: 0.68,
         angleOffset: (player.lightStep - 3) * 0.28
       });
+      if (['jump', 'greatSage', 'phoenix', 'zeus'].includes(player.stance)) {
+        spawnStanceVisualBurst(player.x + player.facing * 78, player.y - 48, player.facing, player.stance, player.lightStep === 5 ? 1.15 : 0.78);
+      }
 
       const dx = boss.x - player.x;
       if (Math.abs(dx) <= reach && (Math.sign(dx) === player.facing || Math.abs(dx) < 75)) {
@@ -1549,7 +2070,10 @@
         pillar: `🌀 ${level}段立棍·江海翻！`,
         thrust: `⚡ ${level}段戳棍·攪陣穿雲！`,
         sweep: `🍃 ${level}段掃棍·八方風雷掃！`,
-        vajra: `🔮 ${level}段罡棍·法天象地破！`
+        vajra: `🔮 ${level}段罡棍·法天象地破！`,
+        greatSage: `🐒 ${level}段大聖棍·金箍破天！`,
+        phoenix: `🔥 ${level}段鳳凰棍·九天涅槃！`,
+        zeus: `⚡ ${level}段宙斯棍·雷霆天罰！`
       };
 
       playTone(150 + level * 65 + (player.stance === 'thrust' ? 80 : 0), 'sawtooth', 0.22, 0.10);
@@ -1614,11 +2138,36 @@
         color: stCfg.color,
         subColor: stCfg.subColor,
         style: stCfg.slashStyle,
-        width: 18 + level * 3.5,
-        life: 0.34,
-        maxLife: 0.34,
+        width: 25 + level * 4.5,
+        life: 0.92,
+        maxLife: 0.92,
         angleOffset: 0
       });
+      if (['jump', 'greatSage', 'phoenix', 'zeus'].includes(player.stance)) {
+        spawnStanceVisualBurst(impactX, player.y - 54, player.facing, player.stance, 1.55 + level * 0.08);
+      }
+
+      // 三種傳說棍法的重棍追加專屬場面效果
+      if (player.stance === 'greatSage') {
+        shockwaves.push({ x: impactX, y: player.y - 52, r: 12, maxR: 105 + level * 28, color: '#facc15', life: 0.52, maxLife: 0.52 });
+        for (let i = 0; i < 12; i++) particles.push({ x: impactX, y: player.y - 52, vx: player.facing * (90 + Math.random() * 280), vy: (Math.random() - 0.5) * 250, r: 2.5 + Math.random() * 3, color: i % 3 ? '#fbbf24' : '#fff7ae', life: 0.48, maxLife: 0.48 });
+      } else if (player.stance === 'phoenix') {
+        shockwaves.push({ x: impactX, y: groundY - 34, r: 16, maxR: 150 + level * 34, color: '#fb7185', life: 0.62, maxLife: 0.62 });
+        for (let i = 0; i < 18; i++) particles.push({ x: impactX + (Math.random() - 0.5) * 70, y: groundY - 18, vx: player.facing * (70 + Math.random() * 210), vy: -90 - Math.random() * 260, r: 3 + Math.random() * 4, color: ['#fb7185','#f97316','#fbbf24','#fff7ae'][i % 4], life: 0.68, maxLife: 0.68 });
+      } else if (player.stance === 'zeus') {
+        shockwaves.push({ x: impactX, y: player.y - 48, r: 10, maxR: 125 + level * 30, color: '#38bdf8', life: 0.48, maxLife: 0.48 });
+        for (let i = 0; i < 14; i++) particles.push({ x: impactX, y: player.y - 48, vx: (Math.random() - 0.5) * 420, vy: (Math.random() - 0.5) * 360, r: 2 + Math.random() * 3, color: i % 2 ? '#7dd3fc' : '#e0f2fe', life: 0.34, maxLife: 0.34 });
+      }
+
+      if (state.farming) {
+        // 野外重棍改為真正的範圍攻擊：以落點為中心，同時命中範圍內所有小怪。
+        const aoeRadius = Math.max(185, (player.stance === 'pillar' || player.stance === 'sweep' ? 235 : 190) + level * 32);
+        const aoeCenter = impactX;
+        const aoeResult = damageFieldMobsArea(aoeCenter, mult, aoeRadius, heavyTitles[player.stance], staggerAmt);
+        if (aoeResult.hit && player.stance === 'sweep') player.focus = Math.min(4, player.focus + 0.35);
+        if (aoeResult.hit && eq.weapon.id === 'chitin_staff') player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.06));
+        return;
+      }
 
       const isAoEStance = player.stance === 'pillar' || player.stance === 'sweep';
       const hitDist = isAoEStance ? Math.abs(boss.x - player.x) <= reach * 0.95 : Math.abs(boss.x - player.x) <= reach;
@@ -1734,7 +2283,7 @@
       if (eq.gourd.id === 'peach_immortal_gourd') {
         player.invulnTimer = Math.max(player.invulnTimer, 1.5);
       }
-      if (eq.gourd.id === 'phoenix_nirvana_gourd') {
+      if (eq.gourd.id === 'phoenix_nirvana_gourd' || eq.gourd.id === 'phoenix_sunfire_gourd') {
         player.invulnTimer = Math.max(player.invulnTimer, 1.2);
         player.buffAtkTimer = Math.max(player.buffAtkTimer, 8.0);
       }
@@ -1797,6 +2346,31 @@
         dealDamageToBoss(4.2, 65, true, '天罡鎮魔印');
       } else if (item.id === 'nine_heavens_thunder') {
         dealDamageToBoss(5.6, 85, true, '⚡ 九霄雷劫咒');
+      } else if (item.id === 'zeus_divine_thunder_judgment') {
+        // 萬雷終焉：連續神雷轟擊首領，並使其長時間麻痺。
+        boss.immobilizedTimer = Math.max(boss.immobilizedTimer, 8.0);
+        boss.attackState = 'idle';
+        boss.vx = 0;
+        state.screenShake = Math.max(state.screenShake, 22);
+        state.hitstop = Math.max(state.hitstop, 0.12);
+        for (let strike = 0; strike < 5; strike++) {
+          dealDamageToBoss(16.0, 90, true, `⚡ 萬雷終焉 ${strike + 1}/5`);
+        }
+        // 金紫色雷光粒子與落雷衝擊波，確保施放時有明顯視覺回饋。
+        for (let i = 0; i < 42; i++) {
+          particles.push({
+            x: boss.x + (Math.random() - 0.5) * 230,
+            y: groundY - 35 - Math.random() * 300,
+            vx: (Math.random() - 0.5) * 180,
+            vy: 80 + Math.random() * 260,
+            r: 3 + Math.random() * 4,
+            color: i % 2 ? '#fef08a' : '#a78bfa',
+            life: 0.55 + Math.random() * 0.25,
+            maxLife: 0.8
+          });
+        }
+        shockwaves.push({ x: boss.x, y: boss.y - 55, r: 18, maxR: 260, color: '#fef08a', life: 0.65, maxLife: 0.65 });
+        spawnFloatingText(boss.x, boss.y - 155, '⚡ 宙斯神罰！首領麻痺 8 秒！', '#fef08a', 1.55);
       } else if (item.id === 'ring_of_fire') {
         ringOfFire = { x: player.x, y: groundY, r: 125, life: 10.0 };
       } else if (item.id === 'astral_array') {
@@ -1808,6 +2382,13 @@
         player.invisibleTimer = 5.0;
         decoys.push({ x: player.x, y: player.y, life: 5.0 });
         player.vx = -player.facing * 320;
+      } else if (item.id === 'zeus_thunder_step') {
+        player.invulnTimer = 1.25;
+        player.x = Math.max(70, Math.min(W - 70, boss.x + (boss.facing >= 0 ? -105 : 105)));
+        player.facing = boss.x >= player.x ? 1 : -1;
+        player.vx = player.facing * 420;
+        player.focus = Math.min(4, player.focus + 4);
+        dealDamageToBoss(12.0, 150, true, '⚡ 宙斯身法·雷霆神步');
       } else if (item.id === 'somersault_shadow') {
         player.invulnTimer = 0.75;
         player.x = Math.max(70, Math.min(W - 70, boss.x + boss.facing * -85));
@@ -1829,6 +2410,15 @@
         ];
       } else if (item.id === 'life_saving_strand') {
         player.lifeStrandActive = true;
+      } else if (item.id === 'zeus_olympus_hair') {
+        clones = Array.from({ length: 12 }, (_, i) => ({
+          x: Math.max(55, Math.min(W - 55, player.x + (i - 5.5) * 24)),
+          y: groundY, facing: boss.x >= player.x ? 1 : -1,
+          life: 24.0, attackTimer: 0.12 + i * 0.035
+        }));
+        player.invulnTimer = 2.0;
+        player.focus = 4;
+        dealDamageToBoss(8.0, 120, true, '⚡ 宙斯毫毛·萬神雷軍');
       } else if (item.id === 'heavenly_army') {
         clones = [
           { x: player.x - 65, y: groundY, facing: 1, life: 14.0, attackTimer: 0.3 },
@@ -1836,11 +2426,16 @@
           { x: player.x + 65, y: groundY, facing: 1, life: 14.0, attackTimer: 0.7 }
         ];
       } else if (slot === 'fabao') {
-        const transforms = ['red_tides', 'ashen_slumber', 'azure_dome', 'umbral_abyss', 'ebon_flow_transform', 'violet_hail', 'golden_lining', 'great_sage_monkey_transform'];
+        const transforms = ['red_tides', 'ashen_slumber', 'azure_dome', 'umbral_abyss', 'ebon_flow_transform', 'violet_hail', 'golden_lining', 'great_sage_monkey_transform', 'zeus_olympus_transformation'];
         if (transforms.includes(item.id)) {
           player.transformId = item.id;
-          player.transformTimer = 14.0;
-          if (item.id === 'ashen_slumber' || item.id === 'great_sage_monkey_transform') {
+          player.transformTimer = item.id === 'zeus_olympus_transformation' ? 60.0 : 14.0;
+          if (item.id === 'zeus_olympus_transformation') {
+            player.invulnTimer = 3.0;
+            player.buffAtkTimer = 60.0;
+            player.focus = 4;
+            dealDamageToBoss(15.0, 200, true, '⚡ 宙斯神王真身·開天雷罰');
+          } else if (item.id === 'ashen_slumber' || item.id === 'great_sage_monkey_transform') {
             dealDamageToBoss(4.6, 70, true, item.name);
           }
         } else if (item.id === 'wind_tamer' || item.id === 'donghuang_bell') {
@@ -1887,6 +2482,8 @@
     // =========================================================================
     function dealDamageToBoss(mult, staggerGain = 10, forceCrit = false, customLabel = '', extraCritRate = 0) {
       if (state.battleOver) return { hit: false, dmg: 0 };
+      if(state.farming){const m=state.fieldMobs.filter(x=>!x.dead).sort((a,b)=>Math.abs(a.x-player.x)-Math.abs(b.x-player.x))[0];if(!m||Math.abs(m.x-player.x)>270||Math.abs(m.y-player.y)>155){spawnFloatingText(player.x+player.facing*55,player.y-90,'未命中小怪','#d6d3d1',.8);return {hit:false,dmg:0};}const dmg=Math.max(1,Math.round(getPlayerStats().atk*mult*(.94+Math.random()*.12)));m.hp=Math.max(0,m.hp-dmg);m.hit=.13;spawnFloatingText(m.x,m.y-105,`${customLabel||'命中'} -${dmg}`,'#fde68a',1);if(m.hp<=0){m.dead=true;const ch=currentFarmChapter();const reward=Math.max(1,Math.min(5,m.coin)+(ch>=4?ch-3:0));state.essence+=reward;spawnFloatingText(m.x,m.y-135,`✨ +${reward} 靈蘊`,'#facc15',1.25);}state.combo++;state.comboTimer=3;return {hit:true,dmg,isCrit:false};}
+
       const stats = getPlayerStats();
       const eq = getEquipped();
 
@@ -1991,6 +2588,33 @@
       triggerPhaseBanner(subText, titleText);
     }
 
+    function damageFieldMobsArea(centerX, mult, radius, label = '重棍範圍傷害', staggerGain = 18) {
+      if (!state.farming) return { hit: false, count: 0 };
+      const stats = getPlayerStats();
+      const targets = state.fieldMobs.filter(m => !m.dead && Math.abs(m.x - centerX) <= radius && Math.abs(m.y - groundY) <= 150);
+      if (!targets.length) {
+        spawnFloatingText(player.x + player.facing * 70, player.y - 105, '範圍內沒有小怪', '#d6d3d1', .8);
+        return { hit: false, count: 0 };
+      }
+      for (const m of targets) {
+        const dmg = Math.max(1, Math.round(stats.atk * mult * (0.94 + Math.random() * 0.12)));
+        m.hp = Math.max(0, m.hp - dmg);
+        m.hit = .2;
+        spawnFloatingText(m.x, m.y - 105, `${label} -${dmg}`, '#fde68a', 1);
+        for (let i = 0; i < 5; i++) particles.push({ x: m.x, y: m.y - 45, vx: (Math.random() - .5) * 180, vy: -60 - Math.random() * 130, r: 2.5, color: '#fbbf24', life: .3, maxLife: .3 });
+        if (m.hp <= 0) {
+          m.dead = true;
+          const ch = currentFarmChapter();
+          const reward = Math.max(1, Math.min(5, m.coin) + (ch >= 4 ? ch - 3 : 0));
+          state.essence += reward;
+          spawnFloatingText(m.x, m.y - 135, `✨ +${reward} 靈蘊`, '#facc15', 1.25);
+        }
+      }
+      state.combo += targets.length;
+      state.comboTimer = 3;
+      return { hit: true, count: targets.length };
+    }
+
     function damagePlayer(rawDmg) {
       if (state.battleOver || player.invulnTimer > 0) return;
 
@@ -2052,7 +2676,7 @@
       state.unlocked.defeatedBosses.add(boss.data.id);
 
       const modBonus = 1 + state.selected.modifiers.size * 0.25 + (getEquipped().armor.id === 'folk_opera_set' ? 0.15 : 0);
-      const earned = Math.round(boss.data.reward * modBonus);
+      const earned = Math.round(boss.data.reward * 1.5 * modBonus); // 全部戰利靈蘊固定 1.5 倍
       state.essence += earned;
 
       // 自動解鎖頭目對應掉落（奇術 / 神兵 / 披掛 / 精魄）
@@ -2064,6 +2688,7 @@
         const ar = ARMORS.find(a => a.id === uId);
         const gd = GOURDS.find(g => g.id === uId);
         const st = SPIRITS.find(s => s.id === uId);
+        const cu = CURIOS.find(c => c.id === uId);
 
         if (sp && !state.unlocked.spells.has(uId)) {
           state.unlocked.spells.add(uId);
@@ -2082,6 +2707,9 @@
         } else if (gd && !state.unlocked.gourds.has(uId)) {
           state.unlocked.gourds.add(uId);
           unlockText = `獲得仙葫：【${gd.name}】！`;
+        } else if (cu && !state.unlocked.curios.has(uId)) {
+          state.unlocked.curios.add(uId);
+          unlockText = `獲得珍玩：【${cu.name}】！`;
         }
       }
 
@@ -2104,7 +2732,7 @@
 
       document.getElementById('resultBadge').textContent = '試煉大捷';
       document.getElementById('resultTitle').textContent = `${boss.data.name} 伏誅！`;
-      document.getElementById('resultDesc').textContent = `獲得戰利靈蘊 ✨ ${earned.toLocaleString()}（當前總靈蘊：${state.essence.toLocaleString()}）`;
+      document.getElementById('resultDesc').textContent = `戰利靈蘊（基礎獎勵 ×1.5）✨ ${earned.toLocaleString()}（當前總靈蘊：${state.essence.toLocaleString()}）`;
       const unlockTag = document.getElementById('resultUnlockTag');
       if (unlockText) {
         unlockTag.textContent = unlockText;
@@ -2207,7 +2835,9 @@
           ? (player.stance === 'sweep' ? 0.92 : (player.stance === 'smash' ? 0.80 : (player.stance === 'pillar' ? 0.35 : 0.65)))
           : 1.0) * exhaustMult;
 
-        if (Math.abs(moveDir) > 0.05) {
+        if (player.bossImmobilizedTimer > 0) {
+          player.vx = 0;
+        } else if (Math.abs(moveDir) > 0.05) {
           player.vx = moveDir * baseSpd * speedMult;
           player.facing = moveDir > 0 ? 1 : -1;
           if (eq.armor.id === 'pilgrim_set') {
@@ -2260,7 +2890,8 @@
       }
 
       // 玩家重力與邊界
-      player.x += player.vx * dt;
+      if (player.bossImmobilizedTimer <= 0) player.x += player.vx * dt;
+      else player.vx = 0;
       player.y += player.vy * dt;
       if (!player.grounded) {
         player.vy += 1280 * dt;
@@ -2271,6 +2902,7 @@
         }
       }
       player.x = Math.max(52, Math.min(W - 52, player.x));
+      updateFieldMobs(dt);
 
       // 分身與假身更新
       clones = clones.filter(c => {
@@ -2289,12 +2921,28 @@
         return c.life > 0;
       });
 
+      // 大聖「身外身法」召出的敵方分身：從兩側逼近並以棍影協同攻擊。
+      bossClones = bossClones.filter(c => {
+        c.life -= dt;
+        c.attackTimer -= dt;
+        c.facing = player.x >= c.x ? 1 : -1;
+        const dx = player.x - c.x;
+        if (Math.abs(dx) > 92) c.x += Math.sign(dx) * 205 * dt;
+        else if (c.attackTimer <= 0) {
+          c.attackTimer = 0.92;
+          if (Math.abs(player.y - c.y) < 105) damagePlayer(boss.atk * 0.42);
+          slashEffects.push({ x: c.x + c.facing * 46, y: c.y - 58, facing: c.facing, radius: 82, color: '#facc15', subColor: '#fef3c7', style: 'great_sage_golden', width: 12, life: 0.22, maxLife: 0.22, angleOffset: 0 });
+        }
+        return c.life > 0;
+      });
+
       decoys = decoys.filter(d => {
         d.life -= dt;
         return d.life > 0;
       });
 
       // 頭目狀態與異常效果
+      if (player.bossImmobilizedTimer > 0) player.bossImmobilizedTimer = Math.max(0, player.bossImmobilizedTimer - dt);
       if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
       if (boss.staggeredTimer > 0) boss.staggeredTimer = Math.max(0, boss.staggeredTimer - dt);
       if (boss.frozenTimer > 0) boss.frozenTimer = Math.max(0, boss.frozenTimer - dt);
@@ -2308,6 +2956,7 @@
         }
       }
 
+      if(!state.farming){
       // 頭目 AI（攻擊頻率依每隻 Boss 獨立設定）
       const bossCanAct = boss.staggeredTimer <= 0 && boss.immobilizedTimer <= 0 && boss.frozenTimer <= 0;
       const aggroX = decoys.length > 0 ? decoys[0].x : player.x;
@@ -2356,6 +3005,8 @@
 
       boss.x += boss.vx * dt;
       boss.x = Math.max(70, Math.min(W - 70, boss.x));
+
+      }else{boss.vx=0;boss.attackState="idle";}
 
       // 投射物更新
       projectiles = projectiles.filter(p => {
@@ -2564,19 +3215,95 @@
 
       // 原有依妖王外觀與元素設計的專屬特效
       if (boss.attackType === 'special') {
-        if (bId === 'nezha') {
-          const ringCount = boss.phase >= 2 ? 2 : 1;
-          for (let i = 0; i < ringCount; i++) {
-            projectiles.push({
-              x: boss.x + boss.facing * 45, y: boss.y - 55 - i * 30,
-              vx: boss.facing * (450 + i * 75), vy: 0, dmg: boss.atk * 0.92,
-              color: '#facc15', kind: 'ring', boomerang: true, life: 2.3, maxLife: 2.3
-            });
-          }
-          if (boss.phase === 3) {
-            for (let k = -1; k <= 1; k++) {
-              hazardPillars.push({ x: Math.max(80, Math.min(W - 80, player.x + k * 120)), timer: 0.85 + Math.abs(k) * 0.15, color: '#fb7185', dmgMult: 1.15, exploded: false });
+        if (bId === 'great_sage') {
+          // 大聖招式輪替：定身術、身外身法、金箍棒棍花連環。
+          boss.greatSageSkillCycle = (boss.greatSageSkillCycle || 0) + 1;
+          const move = (boss.greatSageSkillCycle - 1) % 3;
+          if (move === 0) {
+            // 定身術：金色法印鎖住天命人，短暫限制移動並造成法術衝擊。
+            spawnFloatingText(player.x, player.y - 150, '🐒 定！定身術！', '#fde047', 1.35);
+            player.bossImmobilizedTimer = Math.max(player.bossImmobilizedTimer || 0, boss.phase >= 3 ? 2.25 : 1.75);
+            player.vx = 0;
+            shockwaves.push({ x: player.x, y: player.y - 48, r: 14, maxR: 118, color: '#facc15', life: 0.58, maxLife: 0.58 });
+            for (let k = 0; k < 3; k++) {
+              particles.push({ x: player.x + (Math.random() - 0.5) * 90, y: player.y - 25 - Math.random() * 115, vx: (Math.random() - 0.5) * 55, vy: -35 - Math.random() * 70, life: 0.8, maxLife: 0.8, color: '#fde047', size: 3 + Math.random() * 4 });
             }
+            damagePlayer(boss.atk * 0.48);
+          } else if (move === 1) {
+            // 身外身法：召喚兩尊大聖分身，從左右夾擊。
+            spawnFloatingText(boss.x, boss.y - 145, '🐒 身外身法！', '#facc15', 1.35);
+            const life = boss.phase >= 3 ? 7.8 : (boss.phase >= 2 ? 6.8 : 5.8);
+            bossClones.push({ x: Math.max(70, player.x - 205), y: groundY, life, attackTimer: 0.55, facing: 1, alpha: 0.82 });
+            bossClones.push({ x: Math.min(W - 70, player.x + 205), y: groundY, life, attackTimer: 0.85, facing: -1, alpha: 0.82 });
+            shockwaves.push({ x: boss.x, y: boss.y - 48, r: 12, maxR: 145, color: '#facc15', life: 0.48, maxLife: 0.48 });
+          } else {
+            // 棍花連環：三道金箍棒棍影接地面震波。
+            spawnFloatingText(boss.x, boss.y - 142, '如意金箍棒・棍花連環！', '#facc15', 1.15);
+            for (let i = 0; i < 3; i++) {
+              const a = (i - 1) * 0.24;
+              projectiles.push({ x: boss.x + boss.facing * 52, y: boss.y - 58 + i * 10, vx: boss.facing * 560 * Math.cos(a), vy: 560 * Math.sin(a), dmg: boss.atk * 0.72, color: '#facc15', secColor: '#fef3c7', kind: 'blade_wave', life: 1.7, maxLife: 1.7, hitR: 34, hitH: 42 });
+            }
+            shockwaves.push({ x: Math.max(70, Math.min(W - 70, player.x)), y: groundY, r: 16, maxR: 190, color: '#fbbf24', life: 0.52, maxLife: 0.52 });
+            groundCracks.push({ x: player.x, y: groundY, width: 150, life: 1.3, maxLife: 1.3 });
+          }
+        } else if (bId === 'nezha') {
+          // 哪吒專屬招式輪替：混天綾縛身、乾坤圈回旋、三頭六臂神火槍雨。
+          boss.nezhaSkillCycle = (boss.nezhaSkillCycle || 0) + 1;
+          const move = (boss.nezhaSkillCycle - 1) % 3;
+          if (move === 0) {
+            spawnFloatingText(player.x, player.y - 142, '哪吒・混天綾縛！', '#fb7185', 1.25);
+            player.bossImmobilizedTimer = Math.max(player.bossImmobilizedTimer || 0, boss.phase >= 3 ? 1.35 : 0.9);
+            player.vx = 0;
+            shockwaves.push({ x: player.x, y: player.y - 48, r: 12, maxR: 105, color: '#fb7185', life: 0.48, maxLife: 0.48 });
+            for (let k = -1; k <= 1; k++) particles.push({ x: player.x + k * 34, y: player.y - 65, vx: k * 32, vy: -42, life: 0.65, maxLife: 0.65, color: '#fda4af', size: 5 });
+            damagePlayer(boss.atk * 0.38);
+          } else if (move === 1) {
+            spawnFloatingText(boss.x, boss.y - 140, '哪吒・乾坤圈回旋！', '#facc15', 1.2);
+            for (let i = 0; i < (boss.phase >= 2 ? 3 : 2); i++) projectiles.push({ x: boss.x + boss.facing * 42, y: boss.y - 48 - i * 28, vx: boss.facing * (430 + i * 95), vy: (i - 1) * 32, dmg: boss.atk * 0.76, color: '#facc15', secColor: '#fb7185', kind: 'ring', boomerang: true, life: 2.5, maxLife: 2.5, hitR: 28 });
+            shockwaves.push({ x: boss.x, y: boss.y - 48, r: 12, maxR: 125, color: '#facc15', life: 0.42, maxLife: 0.42 });
+          } else {
+            spawnFloatingText(boss.x, boss.y - 145, '哪吒・三頭六臂神火槍雨！', '#fb7185', 1.22);
+            for (let i = -2; i <= 2; i++) projectiles.push({ x: boss.x + boss.facing * 48, y: boss.y - 92 + i * 24, vx: boss.facing * 510, vy: i * 46, dmg: boss.atk * 0.62, color: '#fb7185', secColor: '#fef08a', kind: 'sword_rain', life: 1.8, maxLife: 1.8, hitR: 24 });
+            if (boss.phase >= 3) for (let k = -1; k <= 1; k++) hazardPillars.push({ x: Math.max(80, Math.min(W - 80, player.x + k * 105)), timer: 0.7 + Math.abs(k) * 0.12, color: '#fb7185', dmgMult: 0.88, exploded: false });
+          }
+        } else if (bId === 'immortal_phoenix') {
+          // 不死鳳凰專屬招式：焚天羽刃、鳳凰俯衝、永恆涅槃火柱。
+          boss.phoenixSkillCycle = (boss.phoenixSkillCycle || 0) + 1;
+          const move = (boss.phoenixSkillCycle - 1) % 3;
+          if (move === 0) {
+            spawnFloatingText(boss.x, boss.y - 145, '不死鳳凰・焚天羽刃！', '#fb923c', 1.25);
+            for (let i = -2; i <= 2; i++) projectiles.push({ x: boss.x + boss.facing * 42, y: boss.y - 60, vx: boss.facing * 390, vy: i * 105, dmg: boss.atk * 0.66, color: '#fb923c', secColor: '#fde047', kind: 'blade_wave', life: 2.0, maxLife: 2.0, hitR: 27, hitH: 34 });
+            for (let i = 0; i < 10; i++) particles.push({ x: boss.x + (Math.random() - 0.5) * 110, y: boss.y - 50, vx: (Math.random() - 0.5) * 130, vy: -45 - Math.random() * 100, life: 0.8, maxLife: 0.8, color: i % 2 ? '#fb923c' : '#fde047', size: 3 + Math.random() * 4 });
+          } else if (move === 1) {
+            spawnFloatingText(player.x, player.y - 145, '不死鳳凰・烈焰俯衝！', '#f97316', 1.25);
+            const diveX = Math.max(85, Math.min(W - 85, player.x));
+            hazardPillars.push({ x: diveX, timer: 0.62, color: '#f97316', dmgMult: 1.12, exploded: false });
+            shockwaves.push({ x: diveX, y: groundY, r: 10, maxR: 205, color: '#fb923c', life: 0.62, maxLife: 0.62 });
+            groundCracks.push({ x: diveX, y: groundY, width: 175, life: 1.25, maxLife: 1.25 });
+          } else {
+            spawnFloatingText(boss.x, boss.y - 145, '不死鳳凰・永恆涅槃！', '#fde047', 1.3);
+            const count = boss.phase >= 3 ? 5 : 3;
+            for (let i = 0; i < count; i++) hazardPillars.push({ x: Math.max(75, Math.min(W - 75, player.x + (i - (count - 1) / 2) * 82)), timer: 0.78 + i * 0.1, color: i % 2 ? '#fde047' : '#fb923c', dmgMult: 0.82, exploded: false });
+            shockwaves.push({ x: boss.x, y: boss.y - 45, r: 14, maxR: 160, color: '#fde047', life: 0.55, maxLife: 0.55 });
+          }
+        } else if (bId === 'zeus_king_of_olympus') {
+          // 宙斯專屬招式：雷霆鎖鏈、奧林帕斯雷柱、萬雷天誅。
+          boss.zeusSkillCycle = (boss.zeusSkillCycle || 0) + 1;
+          const move = (boss.zeusSkillCycle - 1) % 3;
+          if (move === 0) {
+            spawnFloatingText(player.x, player.y - 145, '宙斯・雷霆鎖鏈！', '#7dd3fc', 1.25);
+            for (let i = -1; i <= 1; i++) projectiles.push({ x: boss.x + boss.facing * 48, y: boss.y - 65 + i * 24, vx: boss.facing * 520, vy: i * 52, dmg: boss.atk * 0.72, color: '#38bdf8', secColor: '#fef08a', kind: 'lightning_orb', homing: true, life: 2.0, maxLife: 2.0, hitR: 30 });
+            shockwaves.push({ x: boss.x, y: boss.y - 50, r: 12, maxR: 145, color: '#38bdf8', life: 0.45, maxLife: 0.45 });
+          } else if (move === 1) {
+            spawnFloatingText(boss.x, boss.y - 145, '宙斯・奧林帕斯雷柱！', '#bae6fd', 1.25);
+            for (let k = -2; k <= 2; k++) hazardPillars.push({ x: Math.max(75, Math.min(W - 75, player.x + k * 92)), timer: 0.72 + Math.abs(k) * 0.12, color: '#38bdf8', dmgMult: 0.92, exploded: false });
+          } else {
+            spawnFloatingText(boss.x, boss.y - 150, '宙斯・萬雷天誅！', '#fef08a', 1.35);
+            for (let i = 0; i < 9; i++) {
+              const x = Math.max(70, Math.min(W - 70, player.x + (Math.random() - 0.5) * 520));
+              hazardPillars.push({ x, timer: 0.58 + Math.random() * 0.5, color: i % 2 ? '#38bdf8' : '#fef08a', dmgMult: 0.72, exploded: false });
+            }
+            shockwaves.push({ x: player.x, y: groundY, r: 10, maxR: 230, color: '#38bdf8', life: 0.62, maxLife: 0.62 });
           }
         } else if (bId === 'pangu_remnant') {
           projectiles.push({
@@ -2728,7 +3455,7 @@
       if (ringOfFire) {
         ctx.save();
         ctx.strokeStyle = '#f59e0b';
-        ctx.shadowColor = '#f97316';
+        ctx.shadowColor = '#fb923c';
         ctx.shadowBlur = 16;
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -2738,10 +3465,12 @@
       }
 
       // 3. 繪製頭目與天命人
-      drawBoss();
+      if(!state.farming) drawBoss();
+      drawFieldMobs();
 
       decoys.forEach(d => drawMonkeyCharacter(d.x, d.y, 1, 0.45, true, false));
       clones.forEach(c => drawMonkeyCharacter(c.x, c.y, c.facing, 0.72, true, false));
+      bossClones.forEach(c => drawMonkeyCharacter(c.x, c.y, c.facing, c.alpha || 0.78, true, false));
       drawMonkeyCharacter(player.x, player.y, player.facing, player.invisibleTimer > 0 ? 0.32 : 1.0, false, true);
 
       // 4. 天降神火/天雷預警光柱
@@ -2927,6 +3656,169 @@
           ctx.beginPath();
           ctx.ellipse(s.radius * 0.45, 0, 12, s.width * 1.4, 0, 0, Math.PI * 2);
           ctx.stroke();
+        } else if (s.style === 'jumping_arc') {
+          // 跳棍法：青碧色躍空弧光、雙層風壓環與落點氣爆，避免紫色底光
+          const leap = 0.9 + Math.sin(performance.now() * 0.022) * 0.1;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = '#06b6d4';
+          ctx.shadowColor = '#22d3ee';
+          ctx.shadowBlur = 38;
+          ctx.lineWidth = s.width * 1.65 * alpha;
+          ctx.beginPath();
+          ctx.arc(-s.radius * 0.05, s.radius * 0.12, s.radius * leap, -Math.PI * 0.96, Math.PI * 0.10);
+          ctx.stroke();
+          ctx.strokeStyle = '#ecfeff';
+          ctx.shadowColor = '#a5f3fc';
+          ctx.shadowBlur = 14;
+          ctx.lineWidth = Math.max(2, s.width * 0.42 * alpha);
+          ctx.beginPath();
+          ctx.arc(-s.radius * 0.05, s.radius * 0.12, s.radius * 0.78, -Math.PI * 0.90, Math.PI * 0.06);
+          ctx.stroke();
+          // 三道向上躍升的氣流尾跡
+          for (let i = 0; i < 3; i++) {
+            const x = -s.radius * 0.38 + i * s.radius * 0.24;
+            ctx.strokeStyle = i === 1 ? '#ffffff' : '#67e8f9';
+            ctx.lineWidth = Math.max(2, s.width * 0.22 * alpha);
+            ctx.beginPath();
+            ctx.moveTo(x, s.radius * 0.42);
+            ctx.quadraticCurveTo(x + s.radius * 0.34, -s.radius * 0.12, x + s.radius * 0.48, -s.radius * 0.72);
+            ctx.stroke();
+          }
+          // 落點氣爆環
+          ctx.strokeStyle = '#cffafe';
+          ctx.lineWidth = 3 * alpha;
+          ctx.beginPath();
+          ctx.ellipse(s.radius * 0.28, s.radius * 0.52, s.radius * 0.48, s.radius * 0.12, -0.08, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (s.style === 'great_sage_golden') {
+          // 大聖棍法：如意金箍棒般的多重金色棍影與金箍環
+          const pulse = 0.88 + Math.sin(performance.now() * 0.025) * 0.12;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = '#facc15';
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 42;
+          ctx.lineWidth = s.width * 1.75 * alpha;
+          ctx.beginPath();
+          ctx.arc(-s.radius * 0.10, 0, s.radius * 0.92 * pulse, -Math.PI * 0.82, Math.PI * 0.28);
+          ctx.stroke();
+          ctx.strokeStyle = '#fff7ae';
+          ctx.shadowColor = '#fff7ae';
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = Math.max(2, s.width * 0.34 * alpha);
+          ctx.beginPath();
+          ctx.arc(-s.radius * 0.10, 0, s.radius * 0.70 * pulse, -Math.PI * 0.78, Math.PI * 0.20);
+          ctx.stroke();
+          // 棍身直線殘影
+          ctx.lineCap = 'round';
+          ctx.lineWidth = Math.max(5, s.width * 0.52 * alpha);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(-s.radius * 0.40, s.radius * 0.22);
+          ctx.lineTo(s.radius * 0.78, -s.radius * 0.32);
+          ctx.stroke();
+          // 金箍環
+          ctx.strokeStyle = '#fff1a6';
+          ctx.lineWidth = 3 * alpha;
+          ctx.beginPath();
+          ctx.ellipse(s.radius * 0.48, -s.radius * 0.10, s.radius * 0.13, s.radius * 0.22, -0.45, 0, Math.PI * 2);
+          ctx.stroke();
+          // 星點金芒：沿棍勢弧線散出金色火星
+          for (let i = 0; i < 9; i++) {
+            const a = -0.82 + i * 0.135;
+            const rr = s.radius * (0.86 + (i % 3) * 0.06);
+            const px = Math.cos(a) * rr;
+            const py = Math.sin(a) * rr;
+            ctx.fillStyle = i % 2 ? '#fff7ae' : '#f59e0b';
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(px, py, (2.2 + (i % 3)) * alpha, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        } else if (s.style === 'phoenix_flame') {
+          // 不死鳳凰：赤焰主弧、金色羽翎與向外綻放的鳳翼
+          const flare = 0.92 + Math.sin(performance.now() * 0.018) * 0.08;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.lineCap = 'round';
+          ctx.shadowColor = '#f97316';
+          ctx.shadowBlur = 48;
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = s.width * 2.05 * alpha;
+          ctx.beginPath();
+          ctx.arc(-s.radius * 0.12, s.radius * 0.08, s.radius * flare, -Math.PI * 0.88, Math.PI * 0.34);
+          ctx.stroke();
+          ctx.strokeStyle = '#fb923c';
+          ctx.shadowColor = '#fbbf24';
+          ctx.shadowBlur = 22;
+          ctx.lineWidth = s.width * 0.78 * alpha;
+          ctx.beginPath();
+          ctx.arc(-s.radius * 0.10, s.radius * 0.02, s.radius * 0.76, -Math.PI * 0.82, Math.PI * 0.28);
+          ctx.stroke();
+          // 羽狀火舌
+          for (let i = 0; i < 7; i++) {
+            const a = -0.92 + i * 0.205;
+            const r1 = s.radius * (0.48 + (i % 3) * 0.09);
+            const r2 = s.radius * (0.92 + (i % 2) * 0.12);
+            ctx.strokeStyle = i % 2 ? '#fff7ae' : '#ea580c';
+            ctx.lineWidth = Math.max(2, s.width * 0.28 * alpha);
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+            ctx.quadraticCurveTo(Math.cos(a - 0.10) * r2, Math.sin(a - 0.10) * r2 - 10, Math.cos(a + 0.10) * r2, Math.sin(a + 0.10) * r2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (s.style === 'zeus_thunder') {
+          // 宙斯棍法：藍白主雷、分岔電弧與雷環
+          const flicker = 0.75 + Math.random() * 0.25;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = '#60a5fa';
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 44;
+          ctx.lineWidth = s.width * 1.7 * alpha;
+          ctx.beginPath();
+          ctx.moveTo(-s.radius * 0.72, -s.radius * 0.42);
+          ctx.lineTo(-s.radius * 0.18, -s.radius * 0.08);
+          ctx.lineTo(s.radius * 0.02, -s.radius * 0.30);
+          ctx.lineTo(s.radius * 0.30, s.radius * 0.02);
+          ctx.lineTo(s.radius * 0.78, s.radius * 0.28);
+          ctx.stroke();
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = Math.max(2, s.width * 0.42 * alpha);
+          ctx.beginPath();
+          ctx.moveTo(-s.radius * 0.72, -s.radius * 0.42);
+          ctx.lineTo(-s.radius * 0.18, -s.radius * 0.08);
+          ctx.lineTo(s.radius * 0.02, -s.radius * 0.30);
+          ctx.lineTo(s.radius * 0.30, s.radius * 0.02);
+          ctx.lineTo(s.radius * 0.78, s.radius * 0.28);
+          ctx.stroke();
+          // 分岔電流
+          for (let i = 0; i < 3; i++) {
+            const bx = -s.radius * 0.10 + i * s.radius * 0.30;
+            const by = -s.radius * 0.08 + (i % 2 ? -1 : 1) * s.radius * 0.12;
+            ctx.strokeStyle = i % 2 ? '#fef08a' : '#bae6fd';
+            ctx.shadowColor = '#e0f2fe';
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 3.5 * alpha * flicker;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + s.radius * 0.12, by - s.radius * 0.22);
+            ctx.lineTo(bx + s.radius * 0.28, by - s.radius * 0.30);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3 * alpha;
+          ctx.beginPath();
+          ctx.ellipse(s.radius * 0.20, 0, s.radius * 0.88, s.radius * 0.28, -0.12, -0.35, Math.PI * 1.55);
+          ctx.stroke();
+          ctx.restore();
         } else if (s.style === 'lightning_bolt') {
           ctx.lineWidth = s.width * alpha;
           ctx.beginPath();
@@ -3339,7 +4231,117 @@
       const wpnAngle = boss.attackState === 'windup' ? -135 : (boss.attackState === 'strike' ? -15 : -42);
 
       // 依不同妖王原型繪製截然不同的體態、頭飾、肢體與神兵！
-      if (arch === 'giant_frog') {
+      if (arch === 'great_sage') {
+        // 齊天大聖：猴面、鳳翅紫金冠、鎖子黃金甲、紅披風與如意金箍棒
+        ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.moveTo(-18,-92); ctx.quadraticCurveTo(-64,-68,-58,-8); ctx.lineTo(-26,-24); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(-27,-105,54,70,10); ctx.fill(); ctx.stroke();
+        for (let yy=-94; yy<-42; yy+=10) { ctx.strokeStyle='rgba(120,53,15,.7)'; ctx.beginPath(); ctx.moveTo(-24,yy); ctx.lineTo(24,yy); ctx.stroke(); }
+        ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.ellipse(0,-119,19,17,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#f5c28b'; ctx.beginPath(); ctx.ellipse(0,-116,13,11,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.arc(-5,-120,2.4,0,Math.PI*2); ctx.arc(6,-120,2.4,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#7c2d12'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-4,-111); ctx.quadraticCurveTo(2,-107,7,-112); ctx.stroke();
+        ctx.fillStyle='#facc15'; ctx.strokeStyle='#92400e'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(-19,-132); ctx.lineTo(-31,-151); ctx.lineTo(-13,-144); ctx.lineTo(0,-158); ctx.lineTo(13,-144); ctx.lineTo(31,-151); ctx.lineTo(19,-132); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='#fbbf24'; ctx.lineWidth=10; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(22,-73); ctx.lineTo(78,wpnAngle-8); ctx.stroke();
+        ctx.strokeStyle='#fef3c7'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(22,-73); ctx.lineTo(78,wpnAngle-8); ctx.stroke();
+        ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.arc(78,wpnAngle-8,7,0,Math.PI*2); ctx.fill();
+        if (boss.attackState==='windup') { ctx.strokeStyle='#fde047'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(0,-70,58,Math.PI,Math.PI*2); ctx.stroke(); }
+      } else if (arch === 'nezha') {
+        // 哪吒：少年神將、雙髻、混天綾、乾坤圈與風火輪
+        ctx.fillStyle='#f4c7a1'; ctx.beginPath(); ctx.arc(0,-119,17,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.arc(-12,-137,7,0,Math.PI*2); ctx.arc(12,-137,7,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.roundRect(-25,-104,50,65,9); ctx.fill();
+        ctx.fillStyle='#facc15'; ctx.fillRect(-25,-88,50,7); ctx.fillRect(-22,-48,44,6);
+        ctx.strokeStyle='#fb7185'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(-18,-94); ctx.bezierCurveTo(-62,-125,-56,-44,-18,-29); ctx.stroke();
+        ctx.strokeStyle='#facc15'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(-19,-18,14,0,Math.PI*2); ctx.arc(19,-18,14,0,Math.PI*2); ctx.stroke();
+        ctx.strokeStyle='#fef08a'; ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(19,-73); ctx.lineTo(72,wpnAngle); ctx.stroke();
+        ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.arc(72,wpnAngle,9,0,Math.PI*2); ctx.fill();
+        if (boss.phase>=3) { ctx.strokeStyle='#fb7185'; ctx.lineWidth=4; for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(k*8,-78);ctx.lineTo(k*48,-111);ctx.stroke();} }
+      } else if (arch === 'phoenix') {
+        // 不死鳳凰：赤金羽冠、雙翼、羽尾與涅槃火環
+        ctx.strokeStyle='#f97316'; ctx.lineWidth=9; ctx.lineCap='round';
+        for(let side of [-1,1]) { ctx.beginPath(); ctx.moveTo(side*12,-88); ctx.quadraticCurveTo(side*72,-142,side*91,-65); ctx.quadraticCurveTo(side*60,-82,side*24,-42); ctx.stroke(); }
+        ctx.fillStyle='#b91c1c'; ctx.strokeStyle='#facc15'; ctx.lineWidth=3; ctx.beginPath(); ctx.roundRect(-23,-103,46,68,12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.ellipse(0,-119,17,20,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.moveTo(-12,-133); ctx.lineTo(-20,-158); ctx.lineTo(-2,-143); ctx.lineTo(8,-164); ctx.lineTo(14,-137); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle='#facc15'; ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(18,-73); ctx.lineTo(74,wpnAngle); ctx.stroke();
+        for(let k=-2;k<=2;k++){ctx.strokeStyle=k%2?'#fde047':'#fb923c';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(k*8,-30);ctx.quadraticCurveTo(k*26,4,k*17,24);ctx.stroke();}
+        ctx.strokeStyle='rgba(251,146,60,.8)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-72,65+Math.sin(t*2)*5,Math.PI,Math.PI*2); ctx.stroke();
+      } else if (arch === 'zeus') {
+        // 宙斯：白銀長鬚、金冠、白袍與雷霆權杖
+        ctx.fillStyle='#e5e7eb'; ctx.beginPath(); ctx.moveTo(-18,-111); ctx.quadraticCurveTo(-30,-82,-17,-64); ctx.lineTo(0,-75); ctx.lineTo(17,-64); ctx.quadraticCurveTo(30,-82,18,-111); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='#f8fafc'; ctx.strokeStyle='#facc15'; ctx.lineWidth=3; ctx.beginPath(); ctx.roundRect(-27,-105,54,75,10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle='#f1f5f9'; ctx.beginPath(); ctx.arc(0,-121,19,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#d1d5db'; ctx.beginPath(); ctx.moveTo(-15,-113); ctx.quadraticCurveTo(0,-92,15,-113); ctx.lineTo(10,-88); ctx.lineTo(0,-95); ctx.lineTo(-10,-88); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.moveTo(-22,-135); ctx.lineTo(-16,-151); ctx.lineTo(-5,-139); ctx.lineTo(0,-156); ctx.lineTo(7,-139); ctx.lineTo(18,-151); ctx.lineTo(23,-135); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle='#fef08a'; ctx.lineWidth=9; ctx.beginPath(); ctx.moveTo(22,-72); ctx.lineTo(78,wpnAngle-12); ctx.stroke();
+        ctx.strokeStyle='#38bdf8'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(78,wpnAngle-12); ctx.lineTo(88,wpnAngle-34); ctx.lineTo(99,wpnAngle-20); ctx.lineTo(112,wpnAngle-44); ctx.stroke();
+        ctx.strokeStyle='#fef08a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-72,68,0,Math.PI*2); ctx.stroke();
+      } else if (arch === 'wandering_wight') {
+        // 幽魂：灰藍色巨型頭顱、短小身軀與沉重拳臂
+        ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : '#475569';
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.roundRect(-23, -55, 46, 42, 12);
+        ctx.fill();
+        ctx.stroke();
+        // 巨大禿頭輪廓
+        ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : '#cbd5e1';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(0, -101 + breathe * 0.25, 43, 48, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 額頭紋路與粗眉
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-25, -119); ctx.quadraticCurveTo(-12, -128, -2, -120);
+        ctx.moveTo(3, -120); ctx.quadraticCurveTo(17, -129, 27, -117);
+        ctx.stroke();
+        // 深色眼窩與發亮眼睛
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.ellipse(-16, -100, 9, 6, -0.12, 0, Math.PI * 2);
+        ctx.ellipse(16, -100, 9, 6, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = boss.enraged ? '#f87171' : '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-15, -100, 3.2, 0, Math.PI * 2);
+        ctx.arc(15, -100, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        // 鼻樑與緊閉大嘴
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -95); ctx.lineTo(-4, -81); ctx.lineTo(4, -79);
+        ctx.moveTo(-13, -69); ctx.quadraticCurveTo(0, -64, 13, -69);
+        ctx.stroke();
+        // 粗壯雙臂；蓄勢時舉起雙拳，出招時向前重撞
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const armY = boss.attackState === 'windup' ? -67 : -48;
+        ctx.moveTo(-18, -47); ctx.lineTo(-39, armY - 12);
+        ctx.moveTo(18, -47); ctx.lineTo(39, armY - 12);
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(-40, armY - 12, 10, 0, Math.PI * 2);
+        ctx.arc(40, armY - 12, 10, 0, Math.PI * 2);
+        ctx.fill();
+        if (boss.attackState === 'strike') {
+          ctx.strokeStyle = 'rgba(203,213,225,0.9)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.ellipse(35, -35, 58, 22, 0, -0.45, 0.45);
+          ctx.stroke();
+        }
+      } else if (arch === 'giant_frog') {
         // 波里個浪 / 浪里個波：蹲伏巨蛙體型與鼓起毒/雷囊
         ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : secColor;
         ctx.strokeStyle = accent;
@@ -3699,6 +4701,283 @@
         ctx.stroke();
       }
 
+
+      // 魔物獵人 27 隻魔物：依 Kiranico 大型魔物圖鑑的外觀特徵，繪製各自獨立的剪影細節。
+      // 以原創 Canvas 線稿表現，不載入或複製遊戲原始 3D 模型／貼圖。
+      if (String(bId).startsWith('mh_')) {
+        ctx.save();
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        const plate = boss.hitFlash > 0 ? '#ffffff' : secColor;
+        const edge = boss.hitFlash > 0 ? '#ffffff' : accent;
+        const glow = boss.enraged ? '#fff7ad' : accent;
+        const wing = (color=edge, spread=1) => {
+          ctx.fillStyle=color; ctx.strokeStyle=glow; ctx.lineWidth=2.5;
+          for (const side of [-1,1]) {
+            ctx.beginPath(); ctx.moveTo(side*13,-88);
+            ctx.quadraticCurveTo(side*35,-139,side*83,-150*spread);
+            ctx.lineTo(side*68,-105); ctx.lineTo(side*91,-118);
+            ctx.lineTo(side*55,-75); ctx.lineTo(side*28,-58); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle='rgba(255,255,255,.35)';
+            for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(side*(27+k*5),-83-k*5);ctx.lineTo(side*(58+k*9),-132+k*8);ctx.stroke();}
+            ctx.strokeStyle=glow;
+          }
+        };
+        const horns = (len=25, color=plate) => {
+          ctx.fillStyle=color; ctx.strokeStyle=glow; ctx.lineWidth=2.5;
+          ctx.beginPath(); ctx.moveTo(-12,-119); ctx.lineTo(-26,-119-len); ctx.lineTo(-4,-132); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(12,-119); ctx.lineTo(26,-119-len); ctx.lineTo(4,-132); ctx.closePath(); ctx.fill(); ctx.stroke();
+        };
+        const tail = (color=plate, width=9, tip=22) => {
+          ctx.strokeStyle=color; ctx.lineWidth=width; ctx.beginPath(); ctx.moveTo(-18,-47); ctx.quadraticCurveTo(-54,-24,-73,-3); ctx.stroke();
+          ctx.fillStyle=edge; ctx.beginPath(); ctx.moveTo(-73,-3); ctx.lineTo(-73-tip,-18); ctx.lineTo(-62,-8); ctx.lineTo(-tip-53,9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        };
+        const armor = (color=plate) => {
+          ctx.fillStyle=color; ctx.strokeStyle=glow; ctx.lineWidth=2.5;
+          ctx.beginPath(); ctx.moveTo(-25,-101); ctx.lineTo(-34,-84); ctx.lineTo(-25,-62); ctx.lineTo(0,-53); ctx.lineTo(25,-62); ctx.lineTo(34,-84); ctx.lineTo(25,-101); ctx.closePath(); ctx.fill(); ctx.stroke();
+          for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(k*12,-96);ctx.lineTo(k*12,-63);ctx.stroke();}
+        };
+        const dots = (color=edge, count=5) => {
+          ctx.fillStyle=color;
+          for(let i=0;i<count;i++){const x=-24+i*12;ctx.beginPath();ctx.arc(x,-82-(i%2)*8,3.3,0,Math.PI*2);ctx.fill();}
+        };
+        switch (bId) {
+          case 'mh_01': // 怨虎龍：鬼火甲殼、背刺、刀狀尾
+            armor('#4c1d5b'); horns(30,'#31213f'); tail('#31213f',12,30);
+            for(let i=0;i<5;i++){ctx.fillStyle=i%2?'#c084fc':'#7c3aed';ctx.beginPath();ctx.moveTo(-24+i*12,-91);ctx.lineTo(-31+i*12,-119);ctx.lineTo(-14+i*12,-101);ctx.fill();}
+            for(const x of [-34,34]){ctx.fillStyle='#a855f7';ctx.shadowColor='#a855f7';ctx.shadowBlur=13;ctx.beginPath();ctx.arc(x,-48,7+Math.sin(t*3)*2,0,Math.PI*2);ctx.fill();}
+            break;
+          case 'mh_02': // 嗟怨轟天怨虎龍：更長的角、外翻刃甲與強化鬼火
+            armor('#581c35'); horns(42,'#3f172a'); tail('#3f172a',15,38);
+            for(const side of [-1,1]){ctx.fillStyle='#7f1d1d';ctx.strokeStyle='#fb7185';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(side*19,-99);ctx.lineTo(side*51,-130);ctx.lineTo(side*39,-91);ctx.lineTo(side*57,-72);ctx.lineTo(side*22,-75);ctx.closePath();ctx.fill();ctx.stroke();}
+            for(let i=0;i<7;i++){ctx.fillStyle='#fb7185';ctx.beginPath();ctx.arc(-30+i*10,-42-(i%2)*12,3,0,Math.PI*2);ctx.fill();}
+            break;
+          case 'mh_03': // 爵銀龍：蝙蝠翼、細長角、吸血龍翼
+            wing('#7e7897',1.05); horns(35,'#d8d3e8'); tail('#6d597e',7,17);
+            ctx.fillStyle='#d8d3e8';ctx.strokeStyle='#8b5cf6';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-91,27,17,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(12,-115,4,0,Math.PI*2);ctx.fill();
+            break;
+          case 'mh_04': // 原初爵銀龍：白銀騎士甲、羽狀翼冠
+            wing('#e5e7eb',1.18); horns(42,'#f8fafc'); armor('#cbd5e1'); tail('#e2e8f0',9,20);
+            for(let i=0;i<4;i++){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-22+i*14,-103);ctx.lineTo(-34+i*18,-143);ctx.stroke();}
+            break;
+          case 'mh_05': // 天彗龍：火箭噴射翼
+            for(const side of [-1,1]){ctx.fillStyle='#cbd5e1';ctx.strokeStyle='#ef4444';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(side*12,-83);ctx.lineTo(side*38,-123);ctx.lineTo(side*91,-145);ctx.lineTo(side*75,-94);ctx.lineTo(side*35,-66);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#ef4444';ctx.beginPath();ctx.ellipse(side*76,-112,9,17,side*.45,0,Math.PI*2);ctx.fill();}
+            horns(20,'#e5e7eb'); tail('#e5e7eb',8,18); break;
+          case 'mh_06': // 秘紅赫耀天彗龍：紅色強化噴射翼
+            for(const side of [-1,1]){ctx.fillStyle='#7f1d1d';ctx.strokeStyle='#fca5a5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(side*10,-84);ctx.lineTo(side*44,-137);ctx.lineTo(side*101,-158);ctx.lineTo(side*82,-92);ctx.lineTo(side*38,-61);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fb7185';ctx.shadowColor='#ef4444';ctx.shadowBlur=18;ctx.beginPath();ctx.ellipse(side*82,-113,12,23,side*.5,0,Math.PI*2);ctx.fill();}
+            horns(26,'#fecaca'); tail('#7f1d1d',11,25); break;
+          case 'mh_07': // 金獅子：猿猴肌肉、短角與長臂
+            ctx.fillStyle='#d6a72c';ctx.strokeStyle='#92400e';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-66,34,39,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(const side of [-1,1]){ctx.strokeStyle='#b7791f';ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(side*20,-82);ctx.lineTo(side*45,-39);ctx.stroke();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(side*45,-36,10,0,Math.PI*2);ctx.fill();}
+            horns(18,'#fef3c7'); tail('#92400e',5,12); break;
+          case 'mh_08': // 激昂金獅子：蓬鬆金鬃與雷電角
+            ctx.fillStyle='#facc15';ctx.strokeStyle='#fef08a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-95,38,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(let i=0;i<10;i++){const a=i*Math.PI/5;ctx.beginPath();ctx.moveTo(Math.cos(a)*30,-95+Math.sin(a)*27);ctx.lineTo(Math.cos(a)*50,-95+Math.sin(a)*46);ctx.stroke();}
+            horns(28,'#fff7ad');tail('#b45309',7,16);
+            break;
+          case 'mh_09': // 恐暴龍：巨大顎部、厚重長軀幹與背棘
+            ctx.fillStyle='#365314';ctx.strokeStyle='#84cc16';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-76,43,28,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.fillStyle='#1f2937';ctx.beginPath();ctx.moveTo(5,-110);ctx.lineTo(47,-104);ctx.lineTo(57,-91);ctx.lineTo(10,-89);ctx.closePath();ctx.fill();
+            for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(-25+i*10,-96);ctx.lineTo(-30+i*10,-117);ctx.lineTo(-17+i*10,-101);ctx.fill();}
+            tail('#365314',14,30);break;
+          case 'mh_10': // 怒嗆恐暴龍：更粗壯的頸部與赤紅龍氣
+            ctx.fillStyle='#7f1d1d';ctx.strokeStyle='#ef4444';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,-75,48,33,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.fillStyle='#450a0a';ctx.beginPath();ctx.moveTo(0,-111);ctx.lineTo(55,-109);ctx.lineTo(66,-91);ctx.lineTo(12,-88);ctx.closePath();ctx.fill();
+            tail('#7f1d1d',17,38);for(let i=0;i<5;i++){ctx.strokeStyle='#f87171';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-25+i*12,-90);ctx.lineTo(-39+i*14,-120);ctx.stroke();}break;
+          case 'mh_11': // 爆鱗龍：寬翼與成排爆鱗
+            wing('#78350f',1.15);horns(12,'#9a3412');tail('#9a3412',10,22);dots('#fb923c',7);
+            for(let i=0;i<7;i++){ctx.fillStyle='#f97316';ctx.beginPath();ctx.ellipse(-28+i*9,-96-(i%2)*7,4,8,.4,0,Math.PI*2);ctx.fill();}break;
+          case 'mh_12': // 紅蓮爆鱗龍：發光紅橙爆鱗
+            wing('#9a3412',1.25);horns(17,'#7c2d12');tail('#7c2d12',12,27);
+            for(let i=0;i<9;i++){ctx.fillStyle=i%2?'#f97316':'#facc15';ctx.shadowColor='#fb923c';ctx.shadowBlur=9;ctx.beginPath();ctx.ellipse(-32+i*8,-98-(i%3)*7,5,9,.45,0,Math.PI*2);ctx.fill();}break;
+          case 'mh_13': // 火龍：飛龍雙翼、冠角與火焰尾
+            wing('#991b1b',1.2);horns(22,'#7f1d1d');tail('#7f1d1d',8,24);
+            ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(20,-75);ctx.lineTo(42,-65);ctx.lineTo(31,-50);ctx.lineTo(50,-44);ctx.lineTo(22,-42);ctx.closePath();ctx.fill();break;
+          case 'mh_14': // 雌火龍：寬肩翼與帶毒棘尾
+            wing('#166534',1.05);horns(17,'#86efac');tail('#166534',9,32);
+            for(let i=0;i<4;i++){ctx.fillStyle='#bbf7d0';ctx.beginPath();ctx.moveTo(-67+i*5,-7+i*3);ctx.lineTo(-82+i*5,-21+i*3);ctx.lineTo(-75+i*5,-1+i*3);ctx.fill();}break;
+          case 'mh_15': // 迅龍：黑豹身形、翼刃前肢與長尾刃
+            ctx.fillStyle='#334155';ctx.strokeStyle='#94a3b8';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-68,39,24,-.1,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(const side of [-1,1]){ctx.fillStyle='#475569';ctx.beginPath();ctx.moveTo(side*15,-88);ctx.lineTo(side*66,-121);ctx.lineTo(side*47,-76);ctx.lineTo(side*22,-62);ctx.closePath();ctx.fill();ctx.stroke();}
+            tail('#1e293b',11,35);horns(15,'#cbd5e1');break;
+          case 'mh_16': // 泡狐龍：細長狐龍、背鰭與泡沫
+            ctx.fillStyle='#be185d';ctx.strokeStyle='#f9a8d4';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-76,39,19,-.15,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(-25+i*10,-89);ctx.lineTo(-30+i*10,-112);ctx.lineTo(-16+i*10,-94);ctx.fill();}
+            tail('#be185d',8,24);for(let i=0;i<6;i++){ctx.strokeStyle='rgba(186,230,253,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-42+i*17,-130-(i%2)*18,5+(i%3)*2,0,Math.PI*2);ctx.stroke();}break;
+          case 'mh_17': // 雷狼龍：狼形、背部雷毛與電光
+            ctx.fillStyle='#1e3a8a';ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-68,38,26,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#facc15':'#60a5fa';ctx.beginPath();ctx.moveTo(-28+i*9,-83);ctx.lineTo(-31+i*9,-117-(i%2)*8);ctx.lineTo(-17+i*9,-91);ctx.fill();}
+            horns(16,'#fef08a');tail('#1e3a8a',8,20);break;
+          case 'mh_18': // 斬龍：厚重恐龍身軀與巨型刀刃尾
+            ctx.fillStyle='#991b1b';ctx.strokeStyle='#fb7185';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-68,42,29,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.strokeStyle='#9ca3af';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-20,-49);ctx.quadraticCurveTo(-61,-23,-75,-4);ctx.stroke();
+            ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-72,-7);ctx.lineTo(-105,-27);ctx.lineTo(-92,1);ctx.lineTo(-111,17);ctx.lineTo(-68,8);ctx.closePath();ctx.fill();ctx.stroke();
+            horns(18,'#fca5a5');break;
+          case 'mh_19': // 電龍：昆蟲式翼膜、鋸齒冠與分叉尾
+            wing('#166534',1.1);horns(35,'#a3e635');tail('#166534',7,18);
+            for(const side of [-1,1]){ctx.strokeStyle='#bef264';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(side*19,-91);ctx.lineTo(side*44,-113);ctx.lineTo(side*56,-94);ctx.stroke();}
+            break;
+          case 'mh_20': // 霞龍：蜥蜴長鼻、背部薄膜與捲曲尾
+            ctx.fillStyle='#6d28d9';ctx.strokeStyle='#c4b5fd';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-75,38,25,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.fillStyle='#8b5cf6';ctx.beginPath();ctx.moveTo(4,-111);ctx.lineTo(57,-104);ctx.lineTo(63,-95);ctx.lineTo(8,-91);ctx.closePath();ctx.fill();ctx.stroke();
+            ctx.strokeStyle='#a78bfa';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-18,-52);ctx.bezierCurveTo(-64,-30,-66,-86,-39,-86);ctx.stroke();
+            ctx.fillStyle='#c4b5fd';ctx.beginPath();ctx.arc(22,-112,4,0,Math.PI*2);ctx.fill();break;
+          case 'mh_21': // 炎王龍：獅王鬃毛、角與火翼
+            wing('#7f1d1d',.9);ctx.fillStyle='#b45309';ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-94,34,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(let i=0;i<10;i++){const a=i*Math.PI/5;ctx.beginPath();ctx.moveTo(Math.cos(a)*27,-94+Math.sin(a)*27);ctx.lineTo(Math.cos(a)*46,-94+Math.sin(a)*46);ctx.stroke();}
+            horns(19,'#fef3c7');tail('#7f1d1d',8,20);break;
+          case 'mh_22': // 鋼龍：銀色金屬甲片與大翼
+            wing('#94a3b8',1.25);horns(24,'#e2e8f0');tail('#64748b',10,22);armor('#cbd5e1');
+            for(let i=0;i<6;i++){ctx.strokeStyle='#f8fafc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-25+i*10,-92);ctx.lineTo(-31+i*11,-105);ctx.stroke();}break;
+          case 'mh_23': // 風神龍：長蛇身、懸浮氣囊
+            ctx.fillStyle='#0369a1';ctx.strokeStyle='#7dd3fc';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-73,37,25,-.3,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(const side of [-1,1]){ctx.fillStyle='#0ea5e9';ctx.beginPath();ctx.ellipse(side*43,-100,16,24,side*.5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(side*24,-75);ctx.quadraticCurveTo(side*65,-45,side*78,-10);ctx.stroke();}
+            horns(20,'#bae6fd');tail('#075985',9,23);break;
+          case 'mh_24': // 雷神龍：金紫色腹部浮囊與雷角
+            ctx.fillStyle='#7e22ce';ctx.strokeStyle='#e9d5ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-73,36,24,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(const side of [-1,1]){ctx.fillStyle='#c084fc';ctx.beginPath();ctx.ellipse(side*39,-89,13,24,side*.45,0,Math.PI*2);ctx.fill();ctx.stroke();}
+            horns(30,'#f5d0fe');tail('#6b21a8',9,22);break;
+          case 'mh_25': // 百龍淵源雷神龍：更大的浮囊與環狀雷翼
+            for(const side of [-1,1]){ctx.strokeStyle='#f0abfc';ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(side*43,-88,24,38,side*.35,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#9333ea';ctx.beginPath();ctx.ellipse(side*43,-88,13,24,side*.35,0,Math.PI*2);ctx.fill();}
+            horns(38,'#f5d0fe');tail('#7e22ce',11,27);armor('#a855f7');break;
+          case 'mh_26': // 嵐龍：流線水龍、長鬚與飄逸鰭翼
+            wing('#0e7490',.85);ctx.fillStyle='#0891b2';ctx.strokeStyle='#67e8f9';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-77,42,20,-.2,0,Math.PI*2);ctx.fill();ctx.stroke();
+            for(const side of [-1,1]){ctx.strokeStyle='#a5f3fc';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(side*18,-103);ctx.quadraticCurveTo(side*60,-145,side*88,-130);ctx.stroke();ctx.beginPath();ctx.moveTo(side*12,-60);ctx.quadraticCurveTo(side*54,-28,side*77,-44);ctx.stroke();}
+            tail('#0e7490',8,24);horns(15,'#cffafe');break;
+          case 'mh_27': // 黑龍：巨大西方飛龍、厚重雙翼、長角與長尾
+            wing('#292524',1.35);horns(32,'#a8a29e');armor('#44403c');tail('#292524',15,34);
+            for(const side of [-1,1]){ctx.strokeStyle='#78716c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(side*18,-82);ctx.lineTo(side*40,-55);ctx.lineTo(side*51,-29);ctx.stroke();}
+            ctx.fillStyle='#f97316';ctx.shadowColor='#ef4444';ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(19,-113,4,2.5,0,0,Math.PI*2);ctx.fill();break;
+          case 'mh_28': // 冥淵龍：深淵巨獸、金褐翼甲、青藍面部與赤紫火焰背冠
+            // 巨大外張翼甲，呈現厚重岩甲與金屬骨板的層次
+            for(const side of [-1,1]){
+              ctx.fillStyle='#49351f';ctx.strokeStyle='#c49a52';ctx.lineWidth=4;ctx.beginPath();
+              ctx.moveTo(side*18,-88);ctx.lineTo(side*48,-143);ctx.lineTo(side*91,-169);ctx.lineTo(side*78,-119);ctx.lineTo(side*111,-91);ctx.lineTo(side*72,-77);ctx.lineTo(side*43,-54);ctx.closePath();ctx.fill();ctx.stroke();
+              ctx.strokeStyle='#e0b765';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(side*43,-100);ctx.lineTo(side*80,-148);ctx.moveTo(side*54,-85);ctx.lineTo(side*98,-105);ctx.stroke();
+              ctx.fillStyle='#0e5360';ctx.strokeStyle='#4de3ec';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(side*15,-79);ctx.lineTo(side*38,-112);ctx.lineTo(side*49,-77);ctx.lineTo(side*34,-43);ctx.closePath();ctx.fill();ctx.stroke();
+            }
+            // 深藍厚甲身軀與青藍發光面甲
+            ctx.fillStyle='#101f2b';ctx.strokeStyle='#3c8490';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,-70,43,35,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.fillStyle='#123d4b';ctx.strokeStyle='#55e6ee';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-27,-112);ctx.lineTo(-15,-132);ctx.lineTo(0,-121);ctx.lineTo(15,-132);ctx.lineTo(29,-110);ctx.lineTo(22,-82);ctx.lineTo(0,-72);ctx.lineTo(-22,-82);ctx.closePath();ctx.fill();ctx.stroke();
+            ctx.fillStyle='#7afaff';ctx.shadowColor='#26e6f2';ctx.shadowBlur=17;ctx.beginPath();ctx.ellipse(-11,-103,5,3,0,0,Math.PI*2);ctx.ellipse(11,-103,5,3,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+            // 向後彎曲的金色巨角與額前骨刺
+            for(const side of [-1,1]){ctx.strokeStyle='#d5a34b';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(side*13,-119);ctx.quadraticCurveTo(side*34,-157,side*26,-178);ctx.stroke();ctx.strokeStyle='#f0cc78';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(side*8,-113);ctx.lineTo(side*17,-137);ctx.stroke();}
+            // 背部赤紫色深淵火焰
+            for(let i=0;i<7;i++){const x=-31+i*10;ctx.fillStyle=i%2?'#a51f58':'#e34d83';ctx.shadowColor='#d52d78';ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(x,-99);ctx.quadraticCurveTo(x-11,-128-(i%3)*7,x+1,-145-(i%2)*12);ctx.quadraticCurveTo(x+18,-125,x+8,-105);ctx.closePath();ctx.fill();}
+            ctx.shadowBlur=0;
+            // 長尾末端的金色刃甲
+            tail('#142b38',15,35);ctx.fillStyle='#a87932';ctx.strokeStyle='#e6bd67';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-55,-28);ctx.lineTo(-82,-8);ctx.lineTo(-61,-13);ctx.lineTo(-73,8);ctx.lineTo(-43,-5);ctx.closePath();ctx.fill();ctx.stroke();
+            break;
+        }
+        ctx.restore();
+      }
+
+      // 其他妖王外觀強化：依妖王原型加上專屬輪廓、頭飾、甲片與靈光。
+      // 保留哪吒、大聖、不死鳳凰、宙斯原有造型不變。
+      if (!['nezha', 'great_sage', 'phoenix', 'zeus'].includes(bId)) {
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        const glow = boss.enraged ? '#fff1a6' : accent;
+        const isDragon = ['eastern_loong','white_sky_loong','cyan_loong','yellow_loong','hammer_loong','zhulong'].includes(arch);
+        const isBeast = ['bull_guard','bull_axe','wolf_monk','giant_wolf','giant_bear','tiger_warrior','feral_tiger','tiger_swordsman','giant_rat','rat_hammer','bishui_beast','celestial_deer','giant_frog'].includes(arch);
+        const isInsect = ['spider_queen','spider_maiden','centipede','scorpion_lord','mantis_bug','emerald_mantis','golden_scarab','worm_daoist','hundred_eyed'].includes(arch);
+        const isStone = ['stone_golem','stone_colossus','giant_colossus','pangu','fire_chariot','four_kings'].includes(arch);
+        const isMystic = ['lotus_eye','wise_voice','star_lady','wind_general','wind_sage','yin_yang_keeper','duskveil','inspector'].includes(arch);
+
+        // 肩甲與胸前徽記：不同妖王有獨立的配色層次。
+        ctx.fillStyle = secColor;
+        ctx.strokeStyle = glow;
+        ctx.lineWidth = 2.5;
+        if (isDragon) {
+          // 龍族：龍角、鬃鬚、背脊鱗刺與鬚線
+          ctx.beginPath();
+          ctx.moveTo(-12,-128); ctx.lineTo(-27,-153); ctx.lineTo(-7,-143);
+          ctx.moveTo(8,-128); ctx.lineTo(27,-155); ctx.lineTo(10,-143);
+          ctx.stroke();
+          for (let k=0;k<5;k++) {
+            const px=-25+k*12;
+            ctx.beginPath(); ctx.moveTo(px,-91); ctx.lineTo(px-5,-105); ctx.lineTo(px+3,-99); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.moveTo(13,-113); ctx.quadraticCurveTo(39,-125,48,-111); ctx.stroke();
+        } else if (isBeast) {
+          // 獸族：耳角、鬃毛與厚重肩甲
+          ctx.beginPath();
+          ctx.moveTo(-13,-126); ctx.lineTo(-24,-151); ctx.lineTo(-5,-137);
+          ctx.moveTo(8,-127); ctx.lineTo(24,-151); ctx.lineTo(14,-133);
+          ctx.stroke();
+          ctx.fillStyle = secColor;
+          ctx.beginPath();
+          ctx.moveTo(-24,-91); ctx.lineTo(-43,-104); ctx.lineTo(-36,-77); ctx.closePath();
+          ctx.moveTo(24,-91); ctx.lineTo(43,-104); ctx.lineTo(36,-77); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          for (let k=0;k<3;k++) {
+            ctx.beginPath(); ctx.moveTo(-18+k*18,-99); ctx.lineTo(-25+k*18,-110); ctx.stroke();
+          }
+        } else if (isInsect) {
+          // 蟲妖：甲殼頭冠、節肢背刺與複眼
+          ctx.beginPath();
+          ctx.moveTo(-18,-126); ctx.lineTo(-22,-151); ctx.lineTo(-5,-137);
+          ctx.lineTo(0,-157); ctx.lineTo(8,-137); ctx.lineTo(23,-151); ctx.lineTo(18,-126);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = glow;
+          for (let side of [-1,1]) {
+            ctx.beginPath(); ctx.arc(side*10,-117,3.5,0,Math.PI*2); ctx.fill();
+          }
+          for (let k=0;k<4;k++) {
+            ctx.beginPath(); ctx.moveTo(-20+k*13,-47); ctx.lineTo(-31+k*13,-28); ctx.stroke();
+          }
+        } else if (isStone) {
+          // 巨靈／戰車：岩冠、厚肩石甲與核心符印
+          ctx.beginPath();
+          ctx.moveTo(-27,-105); ctx.lineTo(-32,-129); ctx.lineTo(-12,-119);
+          ctx.lineTo(0,-145); ctx.lineTo(13,-119); ctx.lineTo(32,-130);
+          ctx.lineTo(27,-105); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(0,-75,7+Math.sin(t*2)*1.5,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle = secColor; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(-30,-90); ctx.lineTo(-46,-76); ctx.moveTo(30,-90); ctx.lineTo(46,-76); ctx.stroke();
+        } else if (isMystic) {
+          // 神將／法系妖王：法冠、懸浮符環與額心靈石
+          ctx.beginPath();
+          ctx.moveTo(-23,-128); ctx.lineTo(-16,-150); ctx.lineTo(-4,-135);
+          ctx.lineTo(0,-159); ctx.lineTo(7,-135); ctx.lineTo(19,-150);
+          ctx.lineTo(24,-128); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = glow; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0,-72,42,57,0,0,Math.PI*2); ctx.stroke();
+          ctx.fillStyle = '#fff7ae';
+          ctx.beginPath(); ctx.arc(0,-119,4.5,0,Math.PI*2); ctx.fill();
+        } else {
+          // 其餘人形妖王：依主副色補上冠飾、護肩與胸前紋章
+          ctx.beginPath();
+          ctx.moveTo(-20,-126); ctx.lineTo(-14,-148); ctx.lineTo(0,-136);
+          ctx.lineTo(14,-148); ctx.lineTo(20,-126); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(0,-78,5.5,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle = secColor; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-23,-88); ctx.lineTo(-39,-77); ctx.moveTo(23,-88); ctx.lineTo(39,-77); ctx.stroke();
+        }
+
+        // 各妖王的識別紋樣：依 ID 固定變化，避免同原型妖王完全相同。
+        const sig = [...bId].reduce((v,ch)=>v+ch.charCodeAt(0),0);
+        ctx.strokeStyle = glow;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.9;
+        if (sig % 3 === 0) {
+          ctx.beginPath(); ctx.arc(0,-76,13,0.2,Math.PI-0.2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-9,-76); ctx.lineTo(0,-65); ctx.lineTo(9,-76); ctx.stroke();
+        } else if (sig % 3 === 1) {
+          ctx.beginPath(); ctx.moveTo(-13,-91); ctx.lineTo(0,-81); ctx.lineTo(13,-91);
+          ctx.moveTo(-10,-82); ctx.lineTo(0,-72); ctx.lineTo(10,-82); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(0,-80,10,0,Math.PI*2);
+          ctx.moveTo(-16,-80); ctx.lineTo(16,-80); ctx.moveTo(0,-96); ctx.lineTo(0,-64); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+
       ctx.restore();
 
       // 頭目異常狀態與殺氣「危」字印記
@@ -3842,6 +5121,8 @@
         renderUpgradeList();
       } else if (id === 'modeModal') {
         renderModifierList();
+        const selector = document.getElementById('ngPlusSelect');
+        if (selector) selector.value = String(state.ngPlus);
       }
     }
 
@@ -3851,6 +5132,7 @@
     }
 
     function unlockAllForPreview() {
+      state.essence = 9999999;
       BOSSES.forEach(b => state.unlocked.defeatedBosses.add(b.id));
       WEAPONS.forEach(w => state.unlocked.weapons.add(w.id));
       ARMORS.forEach(a => state.unlocked.armors.add(a.id));
@@ -3864,11 +5146,19 @@
       if (!state.selected.fabao) state.selected.fabao = 'wind_tamer';
       if (!state.selected.spirit) state.selected.spirit = 'wandering_wight_spirit';
       renderSkillBar();
+      updateHUD();
       switchArmoryTab(state.armoryTab);
     }
 
     function switchArmoryTab(tab) {
       state.armoryTab = tab;
+      document.getElementById('tab_bosses').textContent = `👹 妖王(${BOSSES.length})`;
+      document.getElementById('tab_weapons').textContent = `🥢 神兵(${WEAPONS.length})`;
+      document.getElementById('tab_armors').textContent = `🛡️ 披掛(${ARMORS.length})`;
+      document.getElementById('tab_gourds').textContent = `🍶 仙葫(${GOURDS.length})`;
+      document.getElementById('tab_spells').textContent = `✨ 神通(${SPELLS.length})`;
+      document.getElementById('tab_spirits').textContent = `👻 精魄(${SPIRITS.length})`;
+      document.getElementById('tab_curios').textContent = `📿 珍玩(${CURIOS.length})`;
       ['bosses', 'weapons', 'armors', 'gourds', 'spells', 'spirits', 'curios'].forEach(t => {
         const btn = document.getElementById(`tab_${t}`);
         if (!btn) return;
@@ -3913,15 +5203,17 @@
         grid.innerHTML = list.map(b => {
           const isSel = state.selected.bossId === b.id;
           const defeated = state.unlocked.defeatedBosses.has(b.id);
+          const bossIndex = BOSSES.findIndex(x => x.id === b.id);
+          const locked = bossIndex > 0 && !state.unlocked.defeatedBosses.has(BOSSES[bossIndex-1].id);
           return `
-            <div onclick="state.selected.bossId='${b.id}'; state.mode='duel'; document.getElementById('hudModeLabel').textContent='單挑試煉'; renderArmoryGrid();" class="cursor-pointer p-3 rounded-2xl border ${isSel ? 'bg-amber-950/50 border-amber-400' : 'bg-stone-950/85 border-stone-800 hover:border-stone-600'} transition flex flex-col justify-between">
+            <div onclick="${locked ? '' : `state.selected.bossId='${b.id}'; state.mode='duel'; document.getElementById('hudModeLabel').textContent='單挑試煉'; renderArmoryGrid();`}" class="${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} p-3 rounded-2xl border ${isSel ? 'bg-amber-950/50 border-amber-400' : 'bg-stone-950/85 border-stone-800 hover:border-stone-600'} transition flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between gap-1 mb-1">
                   <span class="text-[10px] text-amber-400 font-bold">${b.chapter}</span>
-                  ${defeated ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">已伏誅</span>' : ''}
+                  ${locked ? '<span class="text-[10px] text-stone-400">🔒 前置妖王未擊敗</span>' : (defeated ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">已伏誅</span>' : '<span class="text-[10px] text-amber-300">可挑戰</span>')}
                 </div>
                 <div class="text-sm font-black text-stone-100">${b.name}</div>
-                <div class="text-[11px] text-stone-400 mt-1">氣血 ${b.hp.toLocaleString()} · 攻速 ${(b.atkFreq || 1).toFixed(2)}x · 賞金 ✨${b.reward}</div>
+                <div class="text-[11px] text-stone-400 mt-1">氣血 ${b.hp.toLocaleString()} · 攻速 ${(b.atkFreq || 1).toFixed(2)}x · 賞金 ✨${Math.round(b.reward * 1.5).toLocaleString()}</div>
                 <p class="text-[11px] text-stone-300 mt-1.5 leading-relaxed">${b.desc}</p>
                 <div class="mt-2 rounded-lg border border-rose-500/30 bg-rose-950/25 px-2 py-1.5">
                   <div class="text-[10px] font-black text-rose-300">✦ 專屬技能：${b.uniqueSkill?.name || '專屬絕技'}</div>
@@ -3938,7 +5230,7 @@
       }
 
       if (tab === 'weapons' || tab === 'armors' || tab === 'gourds') {
-        const list = tab === 'weapons' ? WEAPONS : (tab === 'armors' ? ARMORS : GOURDS);
+        const list = (tab === 'weapons' ? WEAPONS : (tab === 'armors' ? ARMORS : GOURDS)).slice().sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0));
         const unlockedSet = state.unlocked[tab];
         const selKey = tab === 'weapons' ? 'weaponId' : (tab === 'armors' ? 'armorId' : 'gourdId');
         grid.innerHTML = list.map(item => {
@@ -3964,7 +5256,7 @@
       }
 
       if (tab === 'spells' || tab === 'spirits') {
-        const list = tab === 'spells' ? SPELLS : SPIRITS;
+        const list = (tab === 'spells' ? SPELLS : SPIRITS).slice().sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0));
         const unlockedSet = state.unlocked[tab];
         const slotLabels = { qi: '奇術', shenfa: '身法', haomao: '毫毛', fabao: '法寶/變身' };
         grid.innerHTML = list.map(item => {
@@ -3989,7 +5281,7 @@
       }
 
       if (tab === 'curios') {
-        grid.innerHTML = CURIOS.map(c => {
+        grid.innerHTML = CURIOS.slice().sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0)).map(c => {
           const unlocked = state.unlocked.curios.has(c.id);
           const equipped = state.selected.curios.includes(c.id);
           return `
@@ -4295,6 +5587,15 @@
     // 13. 主動畫迴圈啟動
     // =========================================================================
     let lastTime = 0;
+    let runtimeErrorShown = false;
+    window.addEventListener('error', function (event) {
+      if (runtimeErrorShown) return;
+      runtimeErrorShown = true;
+      const panel = document.createElement('div');
+      panel.style.cssText = 'position:fixed;z-index:99999;left:12px;right:12px;bottom:12px;padding:12px 14px;background:#450a0a;color:#fee2e2;border:1px solid #f87171;border-radius:12px;font:14px sans-serif;white-space:pre-wrap;';
+      panel.textContent = '遊戲發生錯誤：' + (event.message || '未知錯誤') + '（可重新整理頁面）';
+      document.body.appendChild(panel);
+    });
     function gameLoop(timestamp) {
       if (!lastTime) lastTime = timestamp;
       const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
@@ -4305,12 +5606,18 @@
       requestAnimationFrame(gameLoop);
     }
 
-    window.onload = function () {
+    window.addEventListener('DOMContentLoaded', function () {
       resizeCanvas();
       setupTouchControls();
+      // 初始面板預設選中完整劇情，戰鬥目標也預先指向第一章首領。
+      state.mode = 'gauntlet_all';
+      state.gauntletList = BOSSES.map(b => b.id);
+      state.gauntletIndex = 0;
+      document.getElementById('hudModeLabel').textContent = '完整劇情';
       initBattle(false);
+      openModal('modeModal'); // 遊戲啟動先停留在初始設定面板，等待玩家選擇
       requestAnimationFrame(gameLoop);
-    };
+    }, { once: true });
   </script>
 </body>
 </html>
