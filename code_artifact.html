@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>台灣味覺煉金術：美食抽卡模擬器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for Synthesized Game Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Rounded Playful Game Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-night: #120d1d;
+            --panel-wood: #231834;
+            --gold-accent: #fbbf24;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-night);
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.10) 0%, transparent 50%),
+                linear-gradient(180deg, #160f24 0%, #0d0916 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Tactile 3D Arcade / RPG Buttons */
+        .game-btn {
+            position: relative;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+            border-bottom-width: 4px;
+        }
+        .game-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .game-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+        }
+        .game-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Rarity Card Frames & Glows */
+        .rarity-N {
+            background: linear-gradient(145deg, #27272a, #18181b);
+            border-color: #71717a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+        .rarity-R {
+            background: linear-gradient(145deg, #064e3b, #022c22);
+            border-color: #34d399;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+        }
+        .rarity-SR {
+            background: linear-gradient(145deg, #1e3a8a, #172554);
+            border-color: #60a5fa;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.35);
+        }
+        .rarity-SSR {
+            background: linear-gradient(145deg, #78350f, #451a03);
+            border-color: #fbbf24;
+            box-shadow: 0 0 24px rgba(251, 191, 36, 0.45);
+        }
+        .rarity-UR {
+            background: linear-gradient(135deg, #4c1d95 0%, #831843 50%, #78350f 100%);
+            border-color: #f472b6;
+            box-shadow: 0 0 30px rgba(244, 114, 182, 0.6), 0 0 12px rgba(251, 191, 36, 0.6);
+            animation: urPulse 2.4s infinite alternate;
+        }
+
+        @keyframes urPulse {
+            0% { box-shadow: 0 0 22px rgba(244, 114, 182, 0.55), 0 0 10px rgba(251, 191, 36, 0.5); }
+            100% { box-shadow: 0 0 36px rgba(251, 191, 36, 0.85), 0 0 20px rgba(168, 85, 247, 0.8); }
+        }
+
+        /* 3D Card Flip Mechanics */
+        .flip-card {
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-front, .flip-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Game Animations: Lanterns, Steam, Cauldron, Customer Bobbing */
+        @keyframes lanternSway {
+            0%, 100% { transform: rotate(-4deg); }
+            50% { transform: rotate(4deg); }
+        }
+        .lantern-sway {
+            transform-origin: top center;
+            animation: lanternSway 3.2s ease-in-out infinite;
+        }
+
+        @keyframes floatIdle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .float-idle {
+            animation: floatIdle 2.4s ease-in-out infinite;
+        }
+
+        @keyframes customerBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-4px) scale(1.03); }
+        }
+        .customer-sprite {
+            animation: customerBounce 1.4s ease-in-out infinite;
+        }
+
+        @keyframes steamRise {
+            0% { transform: translateY(0) scale(0.8); opacity: 0.75; }
+            100% { transform: translateY(-28px) scale(1.5); opacity: 0; }
+        }
+        .steam-puff {
+            animation: steamRise 2.2s ease-out infinite;
+        }
+
+        @keyframes cauldronBubble {
+            0% { transform: translateY(0) scale(0.5); opacity: 0.9; }
+            100% { transform: translateY(-34px) scale(1.3); opacity: 0; }
+        }
+        .bubble-dot {
+            animation: cauldronBubble 1.5s ease-in infinite;
+        }
+
+        @keyframes shakeStage {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-5px, 3px); }
+            40% { transform: translate(5px, -3px); }
+            60% { transform: translate(-4px, -2px); }
+            80% { transform: translate(4px, 2px); }
+        }
+        .shake-stage {
+            animation: shakeStage 0.35s ease-in-out;
+        }
+
+        /* Floating Combat/Reward Text */
+        @keyframes floatScoreUp {
+            0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; }
+            25% { transform: translate(-50%, -14px) scale(1.15); opacity: 1; }
+            100% { transform: translate(-50%, -52px) scale(0.95); opacity: 0; }
+        }
+        .floating-popup {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-weight: 900;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+            animation: floatScoreUp 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Night Market Striped Awning Pattern */
+        .night-market-awning {
+            background: repeating-linear-gradient(
+                90deg,
+                #dc2626 0px,
+                #dc2626 24px,
+                #fef3c7 24px,
+                #fef3c7 48px
+            );
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 10, 26, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(251, 191, 36, 0.35);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Particle FX Canvas Overlay (Confetti & Sparkles) -->
+    <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- ====================================================================== -->
+    <!-- TOP RPG HUD BAR (Player Rank, Coins, Reputation XP, Pity Gauge)        -->
+    <!-- ====================================================================== -->
+    <header class="sticky top-0 z-40 bg-[#171026]/95 backdrop-blur-md border-b-2 border-amber-500/30 shadow-lg">
+        <div class="max-w-6xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <!-- Game Emblem & Rank -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 border-2 border-amber-200 flex items-center justify-center text-xl shadow-md float-idle">
+                    🏮
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm sm:text-base font-black tracking-wide text-amber-200">台灣味覺煉金術</h1>
+                        <span id="hud-rank-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                            Lv.1 巷口小推車
+                        </span>
+                    </div>
+                    <!-- Reputation XP Bar -->
+                    <div class="flex items-center gap-2 mt-1">
+                        <div class="w-28 sm:w-36 h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                            <div id="hud-rep-bar" class="h-full bg-gradient-to-r from-amber-400 to-pink-500 transition-all duration-300" style="width: 5%"></div>
+                        </div>
+                        <span id="hud-rep-text" class="text-[10px] font-bold text-amber-300/90 tabular-nums">⭐ 0 / 150</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Currency, Pity Gauge & Dex Counter -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Pity Energy Pill -->
+                <div class="hidden md:flex items-center gap-1.5 bg-purple-950/80 border border-purple-400/30 px-2.5 py-1 rounded-xl text-xs">
+                    <span>✨</span>
+                    <span class="text-purple-200 font-bold">UR保底:</span>
+                    <span id="pity-counter" class="font-black text-amber-300 tabular-nums">80</span>
+                </div>
+
+                <!-- Dex Completion Pill -->
+                <div class="hidden sm:flex items-center gap-1.5 bg-emerald-950/80 border border-emerald-400/30 px-2.5 py-1 rounded-xl text-xs">
+                    <span>📖</span>
+                    <span id="header-progress" class="font-black text-emerald-300 tabular-nums">0 / 171</span>
+                </div>
+
+                <!-- Coin Pouch -->
+                <div class="flex items-center gap-1.5 bg-gradient-to-r from-amber-950 to-yellow-950 border-2 border-amber-400/60 px-3 py-1 rounded-2xl shadow-inner">
+                    <span class="text-base">🪙</span>
+                    <span id="coin-display" class="font-black text-amber-300 text-sm sm:text-base tabular-nums">3,200</span>
+                    <button id="subsidy-btn" onclick="addFreeCoins(event)" title="資金低於1600時可領取緊急餐費補助 (+400🪙，冷卻60秒)" class="ml-1 px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] transition active:scale-95">
+                        +補助
+                    </button>
+                </div>
+
+                <!-- Audio FX Toggle -->
+                <button id="sound-toggle" onclick="toggleSound()" class="w-9 h-9 rounded-xl bg-slate-800/90 border border-slate-600 hover:border-amber-400 flex items-center justify-center text-base transition" title="音效開關">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Arcade Game Mode Navigation Tabs -->
+        <nav class="max-w-6xl mx-auto px-2 pb-2 grid grid-cols-5 gap-1.5 sm:gap-2">
+            <button onclick="switchTab('gacha')" id="tab-gacha" class="game-btn py-2 px-1 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 border-orange-700 text-slate-950 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 shadow">
+                <span>🔮</span><span>食材召喚</span>
+            </button>
+            <button onclick="switchTab('fusion')" id="tab-fusion" class="game-btn py-2 px-1 rounded-xl bg-slate-800/90 border-slate-950 text-slate-300 font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span>⚗️</span><span>煉金大鍋</span>
+            </button>
+            <button onclick="switchTab('shop')" id="tab-shop" class="game-btn py-2 px-1 rounded-xl bg-slate-800/90 border-slate-950 text-slate-300 font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 relative">
+                <span>🏮</span><span>夜市食堂</span>
+                <span id="shop-live-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            </button>
+            <button onclick="switchTab('dex')" id="tab-dex" class="game-btn py-2 px-1 rounded-xl bg-slate-800/90 border-slate-950 text-slate-300 font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span>📖</span><span>食材圖鑑</span>
+            </button>
+            <button onclick="switchTab('cookbook')" id="tab-cookbook" class="game-btn py-2 px-1 rounded-xl bg-slate-800/90 border-slate-950 text-slate-300 font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span>📜</span><span>秘傳食譜</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- ====================================================================== -->
+    <!-- MAIN INTERACTIVE GAME VIEWPORT                                         -->
+    <!-- ====================================================================== -->
+    <main id="game-stage" class="flex-1 max-w-6xl w-full mx-auto px-3 py-4">
+
+        <!-- ================================================================== -->
+        <!-- VIEW 1: 🔮 食材召喚祭壇 (GACHA ALTAR STAGE)                         -->
+        <!-- ================================================================== -->
+        <section id="view-gacha" class="space-y-4">
+            <!-- Banner Selection Quest Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button onclick="selectBanner('all')" id="banner-all" class="p-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-900/60 to-slate-900/90 text-left transition relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black">常駐全卡池</span>
+                        <span class="text-xl">🍱</span>
+                    </div>
+                    <div class="font-black text-sm sm:text-base text-amber-200 mt-1">台灣味覺全食材盛宴</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">收錄全部 171 種手搖、小吃、海鮮與全牛和牛</div>
+                </button>
+
+                <button onclick="selectBanner('wagyu')" id="banner-wagyu" class="p-3 rounded-2xl border-2 border-slate-700 bg-slate-900/80 hover:border-rose-400/60 text-left transition relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-black">全牛機率 UP!</span>
+                        <span class="text-xl">🥩</span>
+                    </div>
+                    <div class="font-black text-sm sm:text-base text-rose-200 mt-1">五大黑毛和牛與全牛部位祭</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">松阪/神戶/近江/宮崎/仙台 & 13種牛部位占率大加倍</div>
+                </button>
+
+                <button onclick="selectBanner('nightmarket')" id="banner-nightmarket" class="p-3 rounded-2xl border-2 border-slate-700 bg-slate-900/80 hover:border-cyan-400/60 text-left transition relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded-md bg-cyan-500 text-slate-950 text-[10px] font-black">人氣特選</span>
+                        <span class="text-xl">🧋</span>
+                    </div>
+                    <div class="font-black text-sm sm:text-base text-cyan-200 mt-1">夜市小吃與手搖冰品特輯</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">珍奶三兄弟、雪花冰、滷肉飯、蚵仔煎占率 UP</div>
+                </button>
+            </div>
+
+            <!-- Interactive Summoning Altar Arena -->
+            <div class="rounded-3xl bg-gradient-to-b from-[#211538] via-[#181029] to-[#120b20] border-2 border-amber-500/40 p-4 sm:p-6 shadow-2xl relative overflow-hidden">
+                <!-- Decorative Corner Lanterns -->
+                <div class="absolute top-0 left-5 text-2xl lantern-sway pointer-events-none">🏮</div>
+                <div class="absolute top-0 right-5 text-2xl lantern-sway pointer-events-none" style="animation-delay: 0.8s;">🏮</div>
+
+                <!-- Drop Rate & Pity Info Strip -->
+                <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold mb-4">
+                    <span id="rate-ur" class="px-2.5 py-1 rounded-full bg-fuchsia-950/90 border border-fuchsia-400/50 text-fuchsia-200">UR 0.1%</span>
+                    <span id="rate-ssr" class="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-400/50 text-amber-200">SSR 0.9%</span>
+                    <span id="rate-sr" class="px-2.5 py-1 rounded-full bg-blue-950/90 border border-blue-400/50 text-blue-200">SR 10.0%</span>
+                    <span id="rate-r" class="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-200">R 29.0%</span>
+                    <span id="rate-n" class="px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-500/50 text-slate-300">N 60.0%</span>
+                </div>
+
+                <!-- Card Stage Area (Shows Interactive Gacha Machine initially, then Flippable Cards) -->
+                <div id="gacha-stage-area" class="min-h-[260px] flex flex-col items-center justify-center">
+                    <!-- Idle Gacha Machine Capsule Visual -->
+                    <div id="gacha-idle-portal" class="flex flex-col items-center text-center py-4">
+                        <div class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-amber-300/20 via-purple-500/20 to-amber-500/30 border-4 border-amber-400/70 flex items-center justify-center shadow-[0_0_45px_rgba(251,191,36,0.35)] float-idle">
+                            <div class="text-6xl sm:text-7xl drop-shadow-lg">🎰</div>
+                            <span class="absolute -top-2 -left-2 text-2xl animate-bounce">🧋</span>
+                            <span class="absolute -top-2 -right-2 text-2xl animate-bounce" style="animation-delay: 0.3s;">🥩</span>
+                            <span class="absolute -bottom-2 -left-2 text-2xl animate-bounce" style="animation-delay: 0.6s;">🦞</span>
+                            <span class="absolute -bottom-2 -right-2 text-2xl animate-bounce" style="animation-delay: 0.9s;">🍧</span>
+                        </div>
+                        <p class="mt-4 text-sm sm:text-base font-black text-amber-200">轉動黃金味覺扭蛋機，召喚珍稀食材！</p>
+                        <p class="text-xs text-slate-400 mt-1">距離 UR 傳說黑毛和牛大保底還剩 <span id="portal-pity-text" class="text-amber-300 font-black">80</span> 抽</p>
+                    </div>
+
+                    <!-- Drawn Cards Grid (Populated after pull) -->
+                    <div id="gacha-cards-grid" class="hidden w-full grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3"></div>
+                </div>
+
+                <!-- Action Control Bar -->
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="pullGacha(1, event)" class="game-btn px-5 py-3 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 border-blue-800 text-white font-black text-sm sm:text-base flex items-center gap-2 shadow-lg">
+                        <span>🎲 單抽召喚</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-black/30 text-amber-300 text-xs">100 🪙</span>
+                    </button>
+
+                    <button onclick="pullGacha(10, event)" class="game-btn px-6 py-3 rounded-2xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 border-orange-700 text-slate-950 font-black text-sm sm:text-base flex items-center gap-2 shadow-xl">
+                        <span>✨ 十連盛宴 (必出SR+)</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-black/20 text-slate-950 text-xs font-black">900 🪙</span>
+                    </button>
+
+                    <button id="flip-all-btn" onclick="flipAllCards()" class="hidden game-btn px-4 py-3 rounded-2xl bg-gradient-to-b from-fuchsia-500 to-purple-700 border-purple-900 text-white font-black text-xs sm:text-sm">
+                        ⚡ 全部翻開
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== -->
+        <!-- VIEW 2: ⚗️ 煉金融合大鍋 (INTERACTIVE CAULDRON STAGE)                 -->
+        <!-- ================================================================== -->
+        <section id="view-fusion" class="hidden space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Left: Bubbling Cauldron Stage -->
+                <div class="lg:col-span-6 rounded-3xl bg-gradient-to-b from-[#1f1336] to-[#120b21] border-2 border-purple-500/40 p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-black text-purple-200">⚗️ 味覺煉金大鍋</h2>
+                            <p class="text-[11px] text-slate-400">投入任意 3 種食材，創造跨界神級料理！</p>
+                        </div>
+                        <button onclick="toggleRecipeHints()" class="game-btn px-3 py-1.5 rounded-xl bg-purple-900/90 border-purple-950 text-purple-200 text-xs font-bold">
+                            📜 秘傳配方提示
+                        </button>
+                    </div>
+
+                    <!-- Secret Recipe Hints Drawer -->
+                    <div id="recipe-hints-box" class="hidden mt-3 p-3 rounded-2xl bg-black/50 border border-purple-400/30 max-h-44 overflow-y-auto space-y-1.5 text-xs"></div>
+
+                    <!-- 3 Floating Ingredient Slots above Cauldron -->
+                    <div class="my-4 flex flex-col items-center">
+                        <div class="grid grid-cols-3 gap-2.5 sm:gap-4 w-full max-w-md z-10">
+                            <div onclick="clearFusionSlot(0)" id="fusion-slot-0" class="aspect-square rounded-2xl border-2 border-dashed border-purple-400/50 bg-slate-900/80 hover:border-amber-400 flex flex-col items-center justify-center p-2 cursor-pointer transition text-center">
+                                <span class="text-2xl opacity-40">➕</span>
+                                <span class="text-[11px] text-slate-400 mt-1">素材一</span>
+                            </div>
+                            <div onclick="clearFusionSlot(1)" id="fusion-slot-1" class="aspect-square rounded-2xl border-2 border-dashed border-purple-400/50 bg-slate-900/80 hover:border-amber-400 flex flex-col items-center justify-center p-2 cursor-pointer transition text-center">
+                                <span class="text-2xl opacity-40">➕</span>
+                                <span class="text-[11px] text-slate-400 mt-1">素材二</span>
+                            </div>
+                            <div onclick="clearFusionSlot(2)" id="fusion-slot-2" class="aspect-square rounded-2xl border-2 border-dashed border-purple-400/50 bg-slate-900/80 hover:border-amber-400 flex flex-col items-center justify-center p-2 cursor-pointer transition text-center">
+                                <span class="text-2xl opacity-40">➕</span>
+                                <span class="text-[11px] text-slate-400 mt-1">素材三</span>
+                            </div>
+                        </div>
+
+                        <!-- Animated Cauldron Graphic -->
+                        <div id="cauldron-visual" class="relative mt-3 w-44 h-32 flex flex-col items-center justify-end">
+                            <!-- Rising Bubbles -->
+                            <div class="absolute top-0 flex gap-4">
+                                <span class="w-3 h-3 rounded-full bg-emerald-400/70 bubble-dot"></span>
+                                <span class="w-4 h-4 rounded-full bg-amber-400/70 bubble-dot" style="animation-delay: 0.4s;"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-pink-400/70 bubble-dot" style="animation-delay: 0.8s;"></span>
+                            </div>
+                            <!-- Glowing Soup Rim -->
+                            <div class="w-36 h-5 rounded-full bg-gradient-to-r from-emerald-400 via-amber-300 to-fuchsia-500 border-2 border-slate-700 shadow-[0_0_25px_rgba(168,85,247,0.7)] z-10"></div>
+                            <!-- Cauldron Body -->
+                            <div class="w-40 h-20 -mt-2 rounded-b-[2.5rem] bg-gradient-to-b from-slate-700 via-slate-800 to-slate-950 border-x-4 border-b-4 border-slate-600 flex items-center justify-center shadow-2xl">
+                                <span class="text-2xl">🔥</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cook & Clear Buttons -->
+                    <div class="flex gap-2.5">
+                        <button onclick="clearAllFusionSlots()" class="game-btn px-4 py-3 rounded-2xl bg-slate-800 border-slate-950 text-slate-300 font-bold text-xs sm:text-sm">
+                            清空素材
+                        </button>
+                        <button id="fuse-btn" onclick="executeFusion(event)" disabled class="game-btn flex-1 py-3 rounded-2xl bg-gradient-to-r from-fuchsia-500 via-purple-600 to-indigo-600 border-indigo-900 text-white font-black text-sm sm:text-base shadow-lg">
+                            🔥 點火煉金融合！
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Ingredient Inventory Bag -->
+                <div class="lg:col-span-6 rounded-3xl bg-slate-900/90 border-2 border-slate-700/80 p-4 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="font-black text-sm sm:text-base text-amber-200">🎒 食材背包 (點擊放入大鍋)</h3>
+                        <select id="bag-cat-filter" onchange="renderFusionBag()" class="bg-slate-800 border border-slate-600 rounded-xl px-2.5 py-1 text-xs text-slate-200 font-bold">
+                            <option value="ALL">全部分類</option>
+                            <option value="BEEF_ALL">🥩 全部牛肉與和牛</option>
+                            <option value="手搖冰品">手搖冰品</option>
+                            <option value="夜市小吃">夜市小吃</option>
+                            <option value="蔬果主食">蔬果主食</option>
+                            <option value="乳豆麵點">乳豆麵點</option>
+                            <option value="海鮮蛋類">海鮮蛋類</option>
+                            <option value="六大肉品">六大肉品</option>
+                            <option value="和牛珍饈">和牛珍饈</option>
+                        </select>
+                    </div>
+                    <div id="fusion-bag-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== -->
+        <!-- VIEW 3: 🏮 夜市食堂營業 (2D ANIMATED RESTAURANT STAGE)               -->
+        <!-- ================================================================== -->
+        <section id="view-shop" class="hidden space-y-4">
+            <!-- Top Restaurant Control & Status Header -->
+            <div class="rounded-3xl bg-gradient-to-r from-[#28173d] via-[#1f1330] to-[#2b162d] border-2 border-amber-500/40 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-2xl">
+                        🏮
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="shop-rank-title" class="font-black text-sm sm:text-base text-amber-300">Lv.1 巷口美食小推車</span>
+                            <span id="shop-rank-mult" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black">
+                                收益倍率 ×1.00
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300 mt-1">
+                            <span>累計淨利: <strong id="shop-total-rev" class="text-amber-300">0</strong> 🪙</span>
+                            <span>接待客數: <strong id="shop-served-count" class="text-sky-300">0</strong> 位</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Open/Close & Auto-Serve Staff Switches -->
+                <div class="flex items-center gap-2">
+                    <button id="toggle-auto-btn" onclick="toggleAutoServe()" class="game-btn px-3.5 py-2 rounded-xl bg-slate-800 border-slate-950 text-slate-300 font-black text-xs flex items-center gap-1.5">
+                        <span>🤖</span><span id="auto-serve-label">店員代班: 關</span>
+                    </button>
+                    <button id="toggle-shop-btn" onclick="toggleShopOpen()" class="game-btn px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-emerald-800 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-lg">
+                        <span id="shop-open-icon">▶️</span><span id="shop-open-label">開始營業</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2D Animated Night Market Stall Scene -->
+            <div class="rounded-3xl border-2 border-amber-500/50 bg-[#171126] overflow-hidden shadow-2xl">
+                <!-- Striped Night-Market Awning Roof -->
+                <div class="night-market-awning h-6 w-full relative">
+                    <div class="absolute inset-x-0 -bottom-2 flex justify-around text-lg pointer-events-none">
+                        <span class="lantern-sway">🏮</span>
+                        <span class="lantern-sway" style="animation-delay:0.4s">🏮</span>
+                        <span class="lantern-sway" style="animation-delay:0.8s">🏮</span>
+                        <span class="lantern-sway" style="animation-delay:1.2s">🏮</span>
+                    </div>
+                </div>
+
+                <!-- Wooden Hanging Menu Plaques (Unlockable Slots up to 8) -->
+                <div class="p-3 sm:p-4 bg-gradient-to-b from-[#2b1b17] to-[#1d1326] border-b-2 border-amber-900/60">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <span class="text-xs font-black text-amber-200 flex flex-wrap items-center gap-1.5">
+                            📋 今日木牌菜單
+                            <span id="menu-slot-count-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black">已解鎖 2 / 8 席</span>
+                            <span class="text-[10px] font-normal text-amber-300/70">(每道料理限擺 1 席 · 可擴建解鎖)</span>
+                        </span>
+                        <div class="flex gap-2">
+                            <button onclick="autoFillBestMenu()" class="game-btn px-3 py-1 rounded-xl bg-amber-500 border-amber-700 text-slate-950 font-black text-xs">
+                                ✨ 一鍵上架招牌
+                            </button>
+                            <button onclick="clearMenuSlots()" class="game-btn px-2.5 py-1 rounded-xl bg-slate-800 border-slate-950 text-slate-300 font-bold text-xs">
+                                下架全部
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="menu-slots-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <!-- Kitchen Counter & Chef Stage -->
+                <div class="px-4 py-3 bg-gradient-to-r from-[#241838] via-[#2c1d42] to-[#241838] border-b-4 border-amber-700/80 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="relative text-3xl sm:text-4xl">
+                            👨‍🍳
+                            <span class="absolute -top-2 -right-2 text-sm steam-puff">♨️</span>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-amber-200">主廚料理台</div>
+                            <div class="text-[11px] text-slate-300">親自點擊食客上菜可享 <span class="text-emerald-300 font-bold">+10% 熱情小費</span>！</div>
+                        </div>
+                    </div>
+
+                    <!-- Auto-Serve Cat Helper Sprite -->
+                    <div id="staff-sprite-box" class="hidden items-center gap-2 px-3 py-1.5 rounded-2xl bg-purple-950/90 border border-purple-400/50">
+                        <span class="text-2xl customer-sprite">🐱</span>
+                        <div class="text-[11px]">
+                            <div class="font-black text-purple-200">招財貓工讀生代班中</div>
+                            <div class="text-rose-300">時薪 -35🪙/5s (收益85折)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Dining Area: Animated Customers with Craving Speech Bubbles -->
+                <div class="p-4 sm:p-5 bg-[radial-gradient(circle_at_top,#251a3a,#120c1d)] min-h-[250px]">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-black text-sky-200">🍽️ 排隊點餐區 (點擊食客立即飛盤上菜)</span>
+                        <span class="text-[11px] text-slate-400">水電租金: -25🪙/10s ｜ 不合胃口僅付 60%</span>
+                    </div>
+
+                    <div id="customers-stage" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                </div>
+
+                <!-- Live Cash Register Receipt Log -->
+                <div class="p-3 bg-black/60 border-t border-slate-800">
+                    <div class="text-[11px] font-black text-slate-400 mb-1.5">🧾 櫃檯收銀機明細</div>
+                    <div id="shop-log-list" class="max-h-28 overflow-y-auto space-y-1 text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== -->
+        <!-- VIEW 4: 📖 食材圖鑑 (COLLECTIBLE TCG BINDER)                        -->
+        <!-- ================================================================== -->
+        <section id="view-dex" class="hidden space-y-4">
+            <div class="rounded-3xl bg-slate-900/90 border-2 border-slate-700/80 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-emerald-300">📖 台灣味覺全食材圖鑑</h2>
+                        <p class="text-xs text-slate-400">完整收錄 171 種手搖飲、小吃、生鮮肉品與日本黑毛和牛分級（點擊任意卡片查看詳細食材介紹）</p>
+                    </div>
+                    <input id="dex-search" oninput="renderDex()" type="text" placeholder="搜尋食材名稱 (如: 和牛、珍奶、松露)..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white w-full sm:w-64 focus:outline-none focus:border-amber-400">
+                </div>
+
+                <!-- Rarity & Category Filters -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="setDexRarity('ALL')" class="dex-rar-btn px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">全部</button>
+                    <button onclick="setDexRarity('UR')" class="dex-rar-btn px-2.5 py-1 rounded-lg bg-slate-800 text-fuchsia-300 font-bold text-xs">UR</button>
+                    <button onclick="setDexRarity('SSR')" class="dex-rar-btn px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 font-bold text-xs">SSR</button>
+                    <button onclick="setDexRarity('SR')" class="dex-rar-btn px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 font-bold text-xs">SR</button>
+                    <button onclick="setDexRarity('R')" class="dex-rar-btn px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 font-bold text-xs">R</button>
+                    <button onclick="setDexRarity('N')" class="dex-rar-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">N</button>
+
+                    <select id="dex-cat-filter" onchange="renderDex()" class="ml-auto bg-slate-800 border border-slate-600 rounded-xl px-2.5 py-1 text-xs text-slate-200 font-bold">
+                        <option value="ALL">所有類別 (171)</option>
+                        <option value="BEEF_ALL">🥩 全部牛肉與和牛 (46)</option>
+                        <option value="手搖冰品">手搖飲與冰品配料</option>
+                        <option value="夜市小吃">夜市小吃與炸物點心</option>
+                        <option value="蔬果主食">蔬果與米麵主食</option>
+                        <option value="乳豆麵點">乳製品與豆類麵點</option>
+                        <option value="海鮮蛋類">海鮮水產與多元蛋料理</option>
+                        <option value="六大肉品">雞豬羊鵝鴨牛部位</option>
+                        <option value="和牛珍饈">頂級珍饈與黑毛和牛分級</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5"></div>
+        </section>
+
+        <!-- ================================================================== -->
+        <!-- VIEW 5: 📜 秘傳食譜冊 (DISCOVERED FUSION DISHES)                   -->
+        <!-- ================================================================== -->
+        <section id="view-cookbook" class="hidden space-y-4">
+            <div class="rounded-3xl bg-slate-900/90 border-2 border-purple-500/40 p-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base sm:text-lg font-black text-purple-200">📜 主廚秘傳創意料理冊</h2>
+                    <p class="text-xs text-slate-400">在「煉金大鍋」研發的跨界美食都會收錄於此，可直接上架食堂販售！</p>
+                </div>
+                <span id="cookbook-count-badge" class="px-3 py-1 rounded-full bg-purple-950 border border-purple-400/40 text-purple-200 text-xs font-black">
+                    已研發 0 道料理
+                </span>
+            </div>
+
+            <div id="cookbook-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+    </main>
+
+    <!-- ====================================================================== -->
+    <!-- MODAL: FUSION DISCOVERY REVEAL, INGREDIENT INFO & MENU DISH SELECTOR   -->
+    <!-- ====================================================================== -->
+    <div id="game-modal" onclick="closeModal(event)" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="modal-card" onclick="event.stopPropagation()" class="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#281942] to-[#160e26] border-2 border-amber-400 p-5 text-center space-y-4 shadow-2xl">
+        </div>
+    </div>
+
+    <!-- Custom In-Game Toast Notification -->
+    <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <script>
+        // ============================================================================
+        // 1. COMPLETE INGREDIENT DATABASE (171 ITEMS FROM USER LIST + INDIVIDUAL PRICES)
+        // ============================================================================
+        const INGREDIENTS_DB = [
+            // --- 手搖飲與配料 (Drinks & Toppings) ---
+            { id: 'd_boba_milk', name: '珍奶', cat: '手搖冰品', rarity: 'R', emoji: '🧋', price: 175, desc: '台灣國民靈魂手搖，Q彈黑糖珍珠與香濃奶茶的黃金比例。' },
+            { id: 'd_sijichun', name: '四季春', cat: '手搖冰品', rarity: 'N', emoji: '🍵', price: 95, desc: '清香回甘的台灣青茶代表，花香清雅解膩首選。' },
+            { id: 'd_wintermelon_lemon', name: '冬瓜檸檬', cat: '手搖冰品', rarity: 'N', emoji: '🍋', price: 115, desc: '古早味熬煮冬瓜茶撞上鮮榨檸檬，酸甜消暑。' },
+            { id: 'd_black_tea', name: '紅茶', cat: '手搖冰品', rarity: 'N', emoji: '🫖', price: 80, desc: '茶湯紅豔醇厚，單喝或調製鮮奶茶皆宜的經典基底。' },
+            { id: 'd_green_tea', name: '綠茶', cat: '手搖冰品', rarity: 'N', emoji: '🍃', price: 80, desc: '茉莉花薰製綠茶，清新爽口帶著淡雅花香。' },
+            { id: 'd_milk_tea', name: '奶茶', cat: '手搖冰品', rarity: 'N', emoji: '🥤', price: 110, desc: '經典台式奶精與錫蘭紅茶融合出的絲滑甜香。' },
+            { id: 'd_oolong', name: '烏龍茶', cat: '手搖冰品', rarity: 'N', emoji: '🍂', price: 95, desc: '半發酵烘焙茶韻，炭焙香氣深沉迷人。' },
+            { id: 'd_milk_green', name: '奶綠', cat: '手搖冰品', rarity: 'N', emoji: '🧃', price: 115, desc: '茉莉綠茶融入醇厚奶香，尾韻清爽不甜膩。' },
+            { id: 'd_icecream_blacktea', name: '冰淇淋紅茶', cat: '手搖冰品', rarity: 'R', emoji: '🍨', price: 165, desc: '整球香草冰淇淋浮在冰紅茶上，融化後變成絲絨奶茶。' },
+            { id: 'd_milk_tea_3bros', name: '奶茶三兄弟', cat: '手搖冰品', rarity: 'SR', emoji: '🧋', price: 245, desc: '珍珠、布丁、仙草三大配料一次滿足，飽足感滿點！' },
+            { id: 'd_oolong_green', name: '烏龍綠', cat: '手搖冰品', rarity: 'N', emoji: '🍵', price: 95, desc: '烏龍的焙火香與綠茶的清甜交織出的雙重茶韻。' },
+            { id: 'd_passion_duo', name: '百香雙響炮', cat: '手搖冰品', rarity: 'SR', emoji: '🍹', price: 235, desc: '酸甜百香果綠茶搭配珍珠與椰果，咀嚼控的最愛。' },
+            { id: 'd_brown_sugar_milk', name: '黑糖珍珠鮮奶', cat: '手搖冰品', rarity: 'SR', emoji: '🥛', price: 255, desc: '手炒虎紋黑糖掛壁，溫熱珍珠撞入冰涼鮮乳。' },
+            { id: 't_pearl', name: '珍珠', cat: '手搖冰品', rarity: 'N', emoji: '⚫', price: 75, desc: '木薯粉製成的彈牙黑珍珠，手搖飲界的不敗主角。' },
+            { id: 't_grass_jelly', name: '仙草', cat: '手搖冰品', rarity: 'N', emoji: '⬛', price: 80, desc: '滑嫩微苦回甘的草本凍，清涼退火。' },
+            { id: 't_pudding', name: '布丁', cat: '手搖冰品', rarity: 'R', emoji: '🍮', price: 120, desc: '焦糖雞蛋布丁，吸進嘴裡瞬間化開的濃郁蛋奶香。' },
+            { id: 't_coconut_jelly', name: '椰果', cat: '手搖冰品', rarity: 'N', emoji: '🧊', price: 75, desc: '脆彈爽口的椰子發酵凝膠，果茶絕佳搭檔。' },
+            { id: 't_agar', name: '寒天', cat: '手搖冰品', rarity: 'R', emoji: '💎', price: 110, desc: '低熱量脆口晶球，咬起來卡滋卡滋超紓壓。' },
+            { id: 't_fenjiao', name: '粉角', cat: '手搖冰品', rarity: 'R', emoji: '🟨', price: 105, desc: '古早味方塊狀地瓜粉角，比珍珠更有嚼勁。' },
+
+            // --- 台式冰品與甜湯配料 (Shaved Ice & Desserts) ---
+            { id: 'i_snowflake', name: '雪花冰', cat: '手搖冰品', rarity: 'SR', emoji: '🍧', price: 260, desc: '牛奶冰磚削出的綿密層次雪片，入口即化。' },
+            { id: 'i_douhua', name: '豆花', cat: '手搖冰品', rarity: 'R', emoji: '🥣', price: 145, desc: '手工鹽滷黃豆花，豆香濃郁搭配糖水與配料。' },
+            { id: 'i_hot_grassjelly', name: '燒仙草', cat: '手搖冰品', rarity: 'R', emoji: '🍲', price: 155, desc: '秋冬暖心熱甜湯，濃稠仙草搭配花生與芋圓。' },
+            { id: 'i_paopao', name: '泡泡冰', cat: '手搖冰品', rarity: 'R', emoji: '🍨', price: 160, desc: '基隆廟口經典手工打製綿密冰沙，果香濃郁。' },
+            { id: 'i_icecream', name: '冰淇淋', cat: '手搖冰品', rarity: 'N', emoji: '🍦', price: 125, desc: '香濃滑順的乳脂冰淇淋，百搭各式甜點。' },
+            { id: 'i_popsicle', name: '冰棒', cat: '手搖冰品', rarity: 'N', emoji: '🍭', price: 85, desc: '古早味枝仔冰，一口咬下瞬間降溫。' },
+            { id: 'i_shaved_ice', name: '剉冰', cat: '手搖冰品', rarity: 'R', emoji: '🏔️', price: 150, desc: '清脆碎冰淋上黑糖水，自由堆疊滿滿八寶配料。' },
+            { id: 'i_mianmian', name: '綿綿冰', cat: '手搖冰品', rarity: 'R', emoji: '🍨', price: 155, desc: '介於雪花與冰淇淋之間的細緻傳統冰品。' },
+            { id: 't_fenyuan', name: '粉圓', cat: '手搖冰品', rarity: 'N', emoji: '🟤', price: 75, desc: '晶瑩剔透的小顆傳統粉圓，豆花與剉冰必備。' },
+            { id: 't_qq', name: 'QQ', cat: '手搖冰品', rarity: 'N', emoji: '🟠', price: 85, desc: '地瓜圓與芋圓混合的雙色彈牙小圓子。' },
+            { id: 't_mung_bean', name: '綠豆', cat: '手搖冰品', rarity: 'N', emoji: '🟢', price: 80, desc: '熬煮至綿密開花的消暑綠豆沙粒。' },
+            { id: 't_red_bean', name: '紅豆', cat: '手搖冰品', rarity: 'N', emoji: '🫘', price: 90, desc: '屏東萬丹飽滿紅豆，蜜煮後香甜軟糯。' },
+            { id: 't_taro_ball', name: '芋圓', cat: '手搖冰品', rarity: 'R', emoji: '🟣', price: 130, desc: '九份手工大甲芋頭圓，咬得到真材實料芋頭顆粒。' },
+
+            // --- 夜市小吃與飯糰 (Night Market Classics) ---
+            { id: 's_braised_pork', name: '滷肉飯', cat: '夜市小吃', rarity: 'R', emoji: '🍚', price: 185, desc: '手切帶皮五花肉燥慢熬出滿滿膠質，台灣庶民美食之王。' },
+            { id: 's_chicken_rice', name: '雞肉飯', cat: '夜市小吃', rarity: 'R', emoji: '🍗', price: 175, desc: '嘉義風味手撕火雞肉絲淋上油蔥雞油，鹹香下飯。' },
+            { id: 's_oyster_omelet', name: '蚵仔煎', cat: '夜市小吃', rarity: 'SR', emoji: '🍳', price: 225, desc: '肥美鮮蚵、小白菜與Q彈地瓜粉漿，淋上秘製粉紅甜辣醬。' },
+            { id: 's_popcorn_chicken', name: '鹹酥雞', cat: '夜市小吃', rarity: 'SR', emoji: '🍗', price: 235, desc: '九層塔爆香與蒜末加持的酥脆無骨雞塊，宵夜霸主。' },
+            { id: 's_chicken_cutlet', name: '雞排', cat: '夜市小吃', rarity: 'SR', emoji: '🍖', price: 245, desc: '比臉還大的脆皮多汁厚切雞排，撒上椒鹽粉香氣四溢。' },
+            { id: 's_beef_noodle', name: '牛肉麵', cat: '夜市小吃', rarity: 'SR', emoji: '🍜', price: 320, desc: '紅燒牛骨高湯搭配半筋半肉與手工拉麵，國際級台灣招牌。' },
+            { id: 's_intestine_vermicelli', name: '大腸麵線', cat: '夜市小吃', rarity: 'R', emoji: '🍲', price: 180, desc: '柴魚勾芡紅麵線加入滷透大腸頭、蒜泥與烏醋。' },
+            { id: 's_stinky_tofu', name: '臭豆腐', cat: '夜市小吃', rarity: 'SR', emoji: '🧆', price: 210, desc: '外酥內嫩發酵豆腐，塞入台式酸甜泡菜與蒜蓉醬。' },
+            { id: 's_sausage_in_sausage', name: '大腸包小腸', cat: '夜市小吃', rarity: 'R', emoji: '🌭', price: 195, desc: '炭烤糯米腸切開夾入多汁台式香腸與蒜片酸菜。' },
+            { id: 's_rice_sausage', name: '米腸', cat: '夜市小吃', rarity: 'N', emoji: '🥖', price: 110, desc: '豬大腸灌入油蔥糯米與花生，炭烤後外皮微焦酥脆。' },
+            { id: 's_tw_sausage', name: '香腸', cat: '夜市小吃', rarity: 'N', emoji: '🌭', price: 115, desc: '三分肥七分瘦高粱酒香腸，配生大蒜最對味。' },
+            { id: 's_bawan', name: '肉圓', cat: '夜市小吃', rarity: 'R', emoji: '🥟', price: 170, desc: '半透明Q彈在來米外皮包裹筍丁豬肉餡，淋上米醬。' },
+            { id: 's_sweet_potato_balls', name: '地瓜球', cat: '夜市小吃', rarity: 'R', emoji: '🟡', price: 135, desc: '高溫反覆按壓炸出的空心金黃地瓜球，外酥內Q。' },
+            { id: 's_rice_ball', name: '飯糰', cat: '夜市小吃', rarity: 'N', emoji: '🍙', price: 120, desc: '紫米或白糯米包入老油條、肉鬆、菜脯與滷蛋。' },
+            { id: 's_bamboo_rice', name: '竹筒飯', cat: '夜市小吃', rarity: 'R', emoji: '🎋', price: 190, desc: '原住民風味桂竹筒蒸煮糯米，帶有清新竹膜香氣。' },
+
+            // --- 炸物、點心與黑白切 (Fried Snacks & Sweets) ---
+            { id: 'f_fried_squid', name: '炸魷魚', cat: '夜市小吃', rarity: 'R', emoji: '🦑', price: 195, desc: '整隻深海大魷魚裹粉現炸，彈牙多汁海味十足。' },
+            { id: 'f_tempura', name: '甜不辣', cat: '夜市小吃', rarity: 'N', emoji: '🍢', price: 115, desc: '新鮮魚漿製成，油炸後膨脹酥脆，內裡軟Q。' },
+            { id: 'f_pig_blood_cake', name: '豬血糕', cat: '夜市小吃', rarity: 'N', emoji: '⬛', price: 105, desc: '糯米與豬血蒸製，沾滿花生粉與香菜的台式經典。' },
+            { id: 'f_chicken_skin', name: '炸雞皮', cat: '夜市小吃', rarity: 'R', emoji: '🥓', price: 145, desc: '逼出多餘油脂炸成餅乾般酥脆的罪惡下酒菜。' },
+            { id: 'f_fried_tangyuan', name: '炸湯圓', cat: '夜市小吃', rarity: 'R', emoji: '🍡', price: 140, desc: '紅白小湯圓炸至外脆內軟，滾上滿滿香甜花生糖粉。' },
+            { id: 'f_chicken_butt', name: '炸雞屁股', cat: '夜市小吃', rarity: 'R', emoji: '🍢', price: 150, desc: '行家最愛的七里香，油脂豐潤焦香迷人。' },
+            { id: 'f_fried_mushroom', name: '炸香菇', cat: '夜市小吃', rarity: 'N', emoji: '🍄', price: 120, desc: '新社鮮香菇鎖住滿滿菌菇原汁，外皮金黃酥脆。' },
+            { id: 'f_stuffed_pepper', name: '青椒包肉', cat: '夜市小吃', rarity: 'R', emoji: '🫑', price: 165, desc: '翠綠青椒鑲入鮮美豬肉漿油炸，蔬菜清甜解膩。' },
+            { id: 'p_egg_cake', name: '雞蛋糕', cat: '夜市小吃', rarity: 'N', emoji: '🧇', price: 105, desc: '純蛋奶麵糊現烤出爐，外脆內鬆散發濃濃古早蛋香。' },
+            { id: 'p_wheel_pie', name: '紅豆餅', cat: '夜市小吃', rarity: 'N', emoji: '🥮', price: 110, desc: '爆漿紅豆或奶油車輪餅，銅板價幸福點心。' },
+            { id: 'p_roasted_sp', name: '烤地瓜', cat: '夜市小吃', rarity: 'N', emoji: '🍠', price: 115, desc: '炭火慢烤台農57號黃金地瓜，流出焦糖般蜜汁。' },
+            { id: 'p_fenguo', name: '粉粿', cat: '夜市小吃', rarity: 'N', emoji: '🟨', price: 95, desc: '山梔子天然染黃的軟糯涼糕，沾黑糖漿風味絕佳。' },
+            { id: 'p_candied_sp', name: '蜜地瓜', cat: '夜市小吃', rarity: 'R', emoji: '🍯', price: 135, desc: '麥芽糖慢火熬煮至晶亮入味，口感綿密Q甜。' },
+            { id: 'p_spun_sp', name: '拔絲地瓜', cat: '夜市小吃', rarity: 'SR', emoji: '✨', price: 215, desc: '熱糖衣遇冰水瞬間脆化，拉出金色糖絲的功夫甜點。' },
+            { id: 'p_tanghulu', name: '糖葫蘆', cat: '夜市小吃', rarity: 'R', emoji: '🍓', price: 145, desc: '草莓與番茄裹上薄脆晶瑩糖衣，酸甜酥脆。' },
+            { id: 'm_pig_blood', name: '豬血', cat: '夜市小吃', rarity: 'N', emoji: '🟥', price: 85, desc: '滑嫩無腥味的鮮豬血，大腸豬血湯靈魂配角。' },
+            { id: 'm_duck_blood', name: '鴨血', cat: '夜市小吃', rarity: 'R', emoji: '🟫', price: 140, desc: '果凍般彈嫩爆汁的麻辣鴨血，吸飽香料湯汁。' },
+            { id: 'f_fried_drumstick', name: '炸雞腿', cat: '夜市小吃', rarity: 'R', emoji: '🍗', price: 175, desc: '金黃卡啦脆皮大雞腿，咬下瞬間肉汁四溢。' },
+            { id: 'f_fried_wing', name: '炸雞翅', cat: '夜市小吃', rarity: 'N', emoji: '🍗', price: 125, desc: '皮脆肉嫩的三節炸雞翅，吮指回味。' },
+            { id: 'f_fried_chop', name: '炸雞排', cat: '夜市小吃', rarity: 'R', emoji: '🥩', price: 185, desc: '黃金酥炸無骨雞胸大排，外酥內嫩。' },
+            { id: 'f_fries', name: '薯條', cat: '夜市小吃', rarity: 'N', emoji: '🍟', price: 105, desc: '金黃酥脆馬鈴薯條，撒上海鹽或梅子粉皆宜。' },
+            { id: 'f_nuggets', name: '雞塊', cat: '夜市小吃', rarity: 'N', emoji: '🍘', price: 110, desc: '外酥內嫩香脆雞塊，搭配糖醋醬經典美味。' },
+            { id: 'f_hashbrown', name: '薯餅', cat: '夜市小吃', rarity: 'N', emoji: '🥔', price: 95, desc: '早餐店與宵夜場人氣王，顆粒感十足的香脆薯餅。' },
+            { id: 'p_churros', name: '吉拿棒', cat: '夜市小吃', rarity: 'R', emoji: '🥖', price: 155, desc: '西班牙肉桂糖霜酥炸條，外脆內軟香氣逼人。' },
+
+            // --- 蔬果與米麵主食 (Vegetables, Fruits & Carbs) ---
+            { id: 'v_water_spinach', name: '空心菜', cat: '蔬果主食', rarity: 'N', emoji: '🥬', price: 65, desc: '大火快炒蒜香空心菜，清脆爽口台式熱炒必點。' },
+            { id: 'v_a_choy', name: 'A菜', cat: '蔬果主食', rarity: 'N', emoji: '🥬', price: 65, desc: '台灣常見嫩葉萵苣，清甜微苦脆嫩。' },
+            { id: 'v_cabbage', name: '高麗菜', cat: '蔬果主食', rarity: 'N', emoji: '🥬', price: 70, desc: '梨山高山清甜高麗菜，清炒或做泡菜都超美味。' },
+            { id: 'v_bitter_melon', name: '苦瓜', cat: '蔬果主食', rarity: 'N', emoji: '🥒', price: 75, desc: '白玉苦瓜清涼降火，搭配鹹蛋黃炒製更顯甘甜。' },
+            { id: 'v_bell_pepper', name: '青椒', cat: '蔬果主食', rarity: 'N', emoji: '🫑', price: 70, desc: '爽脆多汁的翠綠甜椒，配色與提味好幫手。' },
+            { id: 'v_pumpkin', name: '南瓜', cat: '蔬果主食', rarity: 'N', emoji: '🎃', price: 85, desc: '栗子南瓜香甜綿密，蒸煮或熬濃湯皆宜。' },
+            { id: 'v_bamboo_shoot', name: '竹筍', cat: '蔬果主食', rarity: 'R', emoji: '🎋', price: 125, desc: '夏季鮮採綠竹筍，細嫩如水梨般清甜。' },
+            { id: 'v_corn', name: '玉米', cat: '蔬果主食', rarity: 'N', emoji: '🌽', price: 85, desc: '香甜飽滿黃玉米，炭烤塗沙茶醬就是夜市名物。' },
+            { id: 'v_sweet_potato', name: '地瓜', cat: '蔬果主食', rarity: 'N', emoji: '🍠', price: 80, desc: '營養滿分的台灣黃金番薯，蒸烤炸皆百搭。' },
+            { id: 'v_potato', name: '馬鈴薯', cat: '蔬果主食', rarity: 'N', emoji: '🥔', price: 75, desc: '鬆軟綿密的洋芋，可做成薯泥、薯條或燉肉配角。' },
+            { id: 'fr_watermelon', name: '西瓜', cat: '蔬果主食', rarity: 'N', emoji: '🍉', price: 90, desc: '多汁紅肉大西瓜，盛夏消暑聖品。' },
+            { id: 'fr_papaya', name: '木瓜', cat: '蔬果主食', rarity: 'N', emoji: '🥭', price: 95, desc: '香甜軟滑紅肉木瓜，打成木瓜牛奶濃郁無比。' },
+            { id: 'fr_apple', name: '蘋果', cat: '蔬果主食', rarity: 'N', emoji: '🍎', price: 90, desc: '清脆香甜紅蘋果，果香清新。' },
+            { id: 'fr_grape', name: '葡萄', cat: '蔬果主食', rarity: 'R', emoji: '🍇', price: 135, desc: '飽滿多汁巨峰紫葡萄，酸甜果香濃郁。' },
+            { id: 'fr_banana', name: '香蕉', cat: '蔬果主食', rarity: 'N', emoji: '🍌', price: 75, desc: '台灣外銷級香甜香蕉，綿密香濃。' },
+            { id: 'fr_mango', name: '芒果', cat: '蔬果主食', rarity: 'R', emoji: '🥭', price: 155, desc: '台南愛文芒果，濃郁熱帶果香與金黃果肉。' },
+            { id: 'fr_guava', name: '芭樂', cat: '蔬果主食', rarity: 'N', emoji: '🍐', price: 85, desc: '燕巢珍珠芭樂，清脆爽口撒梅粉一絕。' },
+            { id: 'fr_pineapple', name: '鳳梨', cat: '蔬果主食', rarity: 'R', emoji: '🍍', price: 120, desc: '關廟金鑽鳳梨，酸甜多汁充滿陽光氣息。' },
+            { id: 'fr_strawberry', name: '草莓', cat: '蔬果主食', rarity: 'R', emoji: '🍓', price: 165, desc: '大湖鮮紅草莓，酸甜迷人的夢幻甜點主角。' },
+            { id: 'c_rice', name: '飯', cat: '蔬果主食', rarity: 'N', emoji: '🍚', price: 70, desc: '晶瑩飽滿的台灣優質蓬萊米飯，萬物皆可配。' },
+            { id: 'c_soba', name: '蕎麥麵', cat: '蔬果主食', rarity: 'R', emoji: '🍝', price: 135, desc: '淡雅蕎麥穀物香氣，冰鎮沾醬清爽彈牙。' },
+            { id: 'c_udon', name: '烏龍麵', cat: '蔬果主食', rarity: 'R', emoji: '🍜', price: 140, desc: '讚岐風味粗烏龍麵，滑溜Q彈吸滿高湯。' },
+            { id: 'c_instant_noodle', name: '泡麵', cat: '蔬果主食', rarity: 'N', emoji: '🍜', price: 85, desc: '宵夜靈魂速食麵，滷味攤與火鍋的絕佳收尾。' },
+            { id: 'c_toast', name: '吐司', cat: '蔬果主食', rarity: 'N', emoji: '🍞', price: 80, desc: '鬆軟厚切白吐司，炭烤夾蛋或抹醬皆宜。' },
+            { id: 'c_bread', name: '麵包', cat: '蔬果主食', rarity: 'N', emoji: '🥖', price: 90, desc: '剛出爐的香軟烘焙麵包，麥香四溢。' },
+
+            // --- 乳製品與豆類麵點 (Dairy, Soy & Buns) ---
+            { id: 'da_milk', name: '牛奶', cat: '乳豆麵點', rarity: 'N', emoji: '🥛', price: 95, desc: '香醇濃郁鮮乳，飲品與甜點的絲滑靈魂。' },
+            { id: 'da_goat_milk', name: '羊奶', cat: '乳豆麵點', rarity: 'R', emoji: '🐐', price: 135, desc: '溫潤醇厚的玻璃瓶鮮羊乳，獨特乳香。' },
+            { id: 'da_butter', name: '黃油', cat: '乳豆麵點', rarity: 'R', emoji: '🧈', price: 130, desc: '金黃發酵奶油塊，煎牛排與烘焙的香氣催化劑。' },
+            { id: 'da_cream', name: '奶油', cat: '乳豆麵點', rarity: 'N', emoji: '🍦', price: 110, desc: '打發鮮奶油與奶蓋基底，綿密輕盈。' },
+            { id: 'da_yogurt', name: '優格', cat: '乳豆麵點', rarity: 'N', emoji: '🥣', price: 105, desc: '微酸滑順發酵乳，搭配水果或調製清爽醬汁。' },
+            { id: 'da_yogurt_drink', name: '優酪乳', cat: '乳豆麵點', rarity: 'N', emoji: '🍼', price: 100, desc: '酸甜順口乳酸飲品，幫助消化解油膩。' },
+            { id: 'da_cheese', name: '起司', cat: '乳豆麵點', rarity: 'R', emoji: '🧀', price: 145, desc: '加熱後牽絲濃郁的切達與莫札瑞拉乾酪。' },
+            { id: 'da_blue_cheese', name: '藍紋起司', cat: '乳豆麵點', rarity: 'SR', emoji: '🧀', price: 295, desc: '青黴熟成頂級乳酪，濃烈鹹香與獨特發酵風味。' },
+            { id: 'so_tofu', name: '豆腐', cat: '乳豆麵點', rarity: 'N', emoji: '⬜', price: 75, desc: '細嫩白玉豆腐，蒸煮煎炸皆能吸收湯汁精華。' },
+            { id: 'so_chestnut', name: '栗子', cat: '乳豆麵點', rarity: 'R', emoji: '🌰', price: 140, desc: '糖炒甘栗香甜鬆軟，秋冬季限定美味。' },
+            { id: 'so_baozi', name: '包子', cat: '乳豆麵點', rarity: 'N', emoji: '🥟', price: 100, desc: '老麵發酵鬆軟外皮包裹多汁鮮肉餡。' },
+            { id: 'so_mantou', name: '饅頭', cat: '乳豆麵點', rarity: 'N', emoji: '🍞', price: 80, desc: '純粹麥香手工白饅頭，紮實有嚼勁。' },
+
+            // --- 海鮮水產與多元蛋料理 (Seafood & Eggs) ---
+            { id: 'sf_tuna', name: '鮪魚', cat: '海鮮蛋類', rarity: 'R', emoji: '🐟', price: 210, desc: '肉質鮮紅緊實的深海鮪魚，生食或香煎皆宜。' },
+            { id: 'sf_cod', name: '鱈魚', cat: '海鮮蛋類', rarity: 'R', emoji: '🐟', price: 220, desc: '細膩雪白的深海鱈魚排，入口即化。' },
+            { id: 'sf_salmon', name: '鮭魚', cat: '海鮮蛋類', rarity: 'SR', emoji: '🍣', price: 310, desc: '橘紅油花均勻的挪威鮭魚，炙燒後油脂香氣爆發。' },
+            { id: 'sf_bluefin_tuna', name: '黑鮪魚', cat: '海鮮蛋類', rarity: 'SSR', emoji: '🐟', price: 880, desc: '東港黑鮪魚大腹，粉嫩霜降油花如奶油般化開！' },
+            { id: 'sf_albacore', name: '金槍魚', cat: '海鮮蛋類', rarity: 'R', emoji: '🐟', price: 215, desc: '鮮甜清爽的金槍魚赤身，海味純淨。' },
+            { id: 'sf_saury', name: '秋刀魚', cat: '海鮮蛋類', rarity: 'N', emoji: '🐟', price: 120, desc: '鹽烤秋刀魚佐檸檬汁，秋日肥美油脂香氣。' },
+            { id: 'sf_grouper', name: '石斑', cat: '海鮮蛋類', rarity: 'SR', emoji: '🐠', price: 340, desc: '喜宴級龍膽石斑，魚皮富含膠質、魚肉Q彈鮮甜。' },
+            { id: 'sf_mullet', name: '烏魚', cat: '海鮮蛋類', rarity: 'SR', emoji: '🐟', price: 320, desc: '冬季烏金本尊，肉質細嫩且孕育珍貴烏魚子。' },
+            { id: 'sf_shark', name: '鯊魚', cat: '海鮮蛋類', rarity: 'R', emoji: '🦈', price: 230, desc: '台式煙燻鯊魚煙，軟骨Q脆帶有甘蔗煙燻香。' },
+            { id: 'sf_tilapia', name: '吳郭魚', cat: '海鮮蛋類', rarity: 'N', emoji: '🐟', price: 115, desc: '台灣鯛魚肉質細嫩無細刺，鹽烤紅燒皆美味。' },
+            { id: 'sf_milkfish', name: '虱目魚', cat: '海鮮蛋類', rarity: 'R', emoji: '🐟', price: 195, desc: '台南國寶魚，無刺魚肚油脂豐厚鮮甜無比。' },
+            { id: 'sf_crab', name: '螃蟹', cat: '海鮮蛋類', rarity: 'SR', emoji: '🦀', price: 350, desc: '秋蟹膏黃飽滿，清蒸即能品嚐極致海味。' },
+            { id: 'sf_king_crab', name: '帝王蟹', cat: '海鮮蛋類', rarity: 'SSR', emoji: '🦀', price: 850, desc: '北海道級巨無霸帝王蟹腳，蟹肉飽滿絲絲清甜！' },
+            { id: 'sf_shrimp', name: '蝦', cat: '海鮮蛋類', rarity: 'N', emoji: '🦐', price: 140, desc: '鮮甜彈牙海蝦，川燙或快炒皆宜。' },
+            { id: 'sf_grass_shrimp', name: '草蝦', cat: '海鮮蛋類', rarity: 'R', emoji: '🦐', price: 205, desc: '肉質緊實脆彈的大草蝦，炭烤胡椒蝦首選。' },
+            { id: 'sf_white_shrimp', name: '白蝦', cat: '海鮮蛋類', rarity: 'N', emoji: '🦐', price: 150, desc: '殼薄肉甜的鮮活白蝦，清蒸最顯鮮度。' },
+            { id: 'sf_lobster', name: '龍蝦', cat: '海鮮蛋類', rarity: 'SSR', emoji: '🦞', price: 820, desc: '奢華野生大龍蝦，彈牙蝦肉與濃郁蝦膏震撼味蕾。' },
+            { id: 'sf_crayfish', name: '螯蝦', cat: '海鮮蛋類', rarity: 'SR', emoji: '🦞', price: 310, desc: '雙螯飽滿的淡水小龍蝦，香辣十三香絕配。' },
+            { id: 'sf_octopus', name: '章魚', cat: '海鮮蛋類', rarity: 'R', emoji: '🐙', price: 195, desc: '彈牙脆口的八爪章魚足，佐五味醬超開胃。' },
+            { id: 'sf_cuttlefish', name: '烏賊', cat: '海鮮蛋類', rarity: 'R', emoji: '🦑', price: 200, desc: '厚實軟Q的花枝烏賊，快炒三杯香氣撲鼻。' },
+            { id: 'sf_squid', name: '魷魚', cat: '海鮮蛋類', rarity: 'N', emoji: '🦑', price: 155, desc: '夜市生炒花枝與魷魚羹的脆彈主角。' },
+            { id: 'sf_pomfret', name: '白鯧', cat: '海鮮蛋類', rarity: 'SR', emoji: '🐟', price: 380, desc: '年菜頂級海魚，肉質細緻無暗刺，乾煎金黃酥香。' },
+            { id: 'sf_swordfish', name: '旗魚', cat: '海鮮蛋類', rarity: 'R', emoji: '🐟', price: 225, desc: '東港旗魚黑輪與生魚片名產，肉質鮮美緊實。' },
+            { id: 'sf_oyster', name: '牡蠣', cat: '海鮮蛋類', rarity: 'R', emoji: '🦪', price: 210, desc: '飽滿爆漿鮮蚵，海中牛奶鮮味十足。' },
+            { id: 'sf_clam', name: '蛤蜊', cat: '海鮮蛋類', rarity: 'N', emoji: '🐚', price: 130, desc: '吐沙乾淨的鮮活文蛤，熬湯提鮮魔法師。' },
+            { id: 'sf_small_abalone', name: '九孔', cat: '海鮮蛋類', rarity: 'SR', emoji: '🐚', price: 330, desc: '東北角養殖九孔鮑，口感脆嫩鮮甜。' },
+            { id: 'sf_abalone', name: '鮑魚', cat: '海鮮蛋類', rarity: 'SSR', emoji: '🐚', price: 760, desc: '厚實肥美的頂級大鮑魚，軟嫩彈牙海味濃縮。' },
+            { id: 'eg_chicken', name: '雞蛋', cat: '海鮮蛋類', rarity: 'N', emoji: '🥚', price: 70, desc: '料理界萬能基礎食材，煎煮炒炸無所不能。' },
+            { id: 'eg_duck', name: '鴨蛋', cat: '海鮮蛋類', rarity: 'N', emoji: '🥚', price: 85, desc: '蛋黃特別大且香濃，適合製作鹹蛋與紅仁鴨蛋。' },
+            { id: 'eg_goose', name: '鵝蛋', cat: '海鮮蛋類', rarity: 'R', emoji: '🥚', price: 145, desc: '體型碩大的珍稀鵝蛋，蛋香極為濃郁厚實。' },
+            { id: 'eg_boiled', name: '水煮蛋', cat: '海鮮蛋類', rarity: 'N', emoji: '🥚', price: 75, desc: '純粹原味全熟水煮蛋，蛋白質滿分。' },
+            { id: 'eg_fried', name: '荷包蛋', cat: '海鮮蛋類', rarity: 'N', emoji: '🍳', price: 85, desc: '蛋白邊緣焦脆、蛋黃半熟的國民靈魂配菜。' },
+            { id: 'eg_tea', name: '茶葉蛋', cat: '海鮮蛋類', rarity: 'N', emoji: '🥚', price: 90, desc: '紅茶與八角滷製出大理石龜裂紋路，茶香四溢。' },
+            { id: 'eg_ramen', name: '溏心蛋', cat: '海鮮蛋類', rarity: 'R', emoji: '🥚', price: 130, desc: '冰鎮醬油漬半熟蛋，膏狀橘紅蛋黃濃郁誘人。' },
+            { id: 'eg_onsen', name: '溫泉蛋', cat: '海鮮蛋類', rarity: 'R', emoji: '🥚', price: 135, desc: '低溫慢煮水波感溫泉蛋，蛋白如絲綢般滑嫩。' },
+            { id: 'eg_steamed', name: '蒸蛋', cat: '海鮮蛋類', rarity: 'N', emoji: '🍮', price: 100, desc: '家常滑嫩水蒸蛋，細緻無氣孔。' },
+            { id: 'eg_chawanmushi', name: '茶碗蒸', cat: '海鮮蛋類', rarity: 'R', emoji: '🍲', price: 165, desc: '柴魚昆布高湯融合蛋液，內藏海鮮與雞肉的日式蒸蛋。' },
+
+            // --- 六大肉品部位 (Chicken, Pork, Lamb, Goose, Duck, Beef Cuts) ---
+            { id: 'mt_chk_breast', name: '雞胸', cat: '六大肉品', rarity: 'N', emoji: '🍗', price: 110, desc: '低脂高蛋白雞胸肉，舒肥烹調後軟嫩多汁。' },
+            { id: 'mt_chk_tender', name: '雞里肌', cat: '六大肉品', rarity: 'N', emoji: '🍗', price: 120, desc: '雞胸內側最細嫩的柳條部位，零油脂超軟嫩。' },
+            { id: 'mt_chk_thigh', name: '雞腿', cat: '六大肉品', rarity: 'R', emoji: '🍗', price: 155, desc: '運動量充足的帶骨或去骨雞腿，彈性與肉汁兼具。' },
+            { id: 'mt_chk_chop', name: '雞排肉', cat: '六大肉品', rarity: 'N', emoji: '🥩', price: 135, desc: '厚實去骨大雞排肉，醃漬入味煎烤皆宜。' },
+            { id: 'mt_chk_drumette', name: '雞棒腿', cat: '六大肉品', rarity: 'N', emoji: '🍗', price: 125, desc: '小巧飽滿的翅小腿，啃食起來最過癮。' },
+            { id: 'mt_chk_wing', name: '雞翅', cat: '六大肉品', rarity: 'N', emoji: '🍗', price: 125, desc: '皮多膠質豐富，蜜汁炭烤或油炸皆極品。' },
+            { id: 'mt_chk_feet', name: '雞腳', cat: '六大肉品', rarity: 'N', emoji: '🐾', price: 105, desc: '東海鳳爪與滷味攤必點，滿滿膠原蛋白。' },
+
+            { id: 'mt_prk_collar', name: '豬梅花', cat: '六大肉品', rarity: 'R', emoji: '🥩', price: 185, desc: '油花如梅花般均勻分布的豬肩胛肉，久煮不柴。' },
+            { id: 'mt_prk_matsusaka', name: '豬松阪', cat: '六大肉品', rarity: 'SR', emoji: '🥓', price: 310, desc: '珍稀「黃金六兩」豬頸肉，口感爽脆彈牙無比！' },
+            { id: 'mt_prk_loin', name: '豬大里肌', cat: '六大肉品', rarity: 'N', emoji: '🥩', price: 145, desc: '厚切炸豬排首選部位，肉質紮實飽滿。' },
+            { id: 'mt_prk_tenderloin', name: '豬小里肌', cat: '六大肉品', rarity: 'R', emoji: '🥩', price: 175, desc: '豬隻最軟嫩的腰內肉，全無筋膜入口細緻。' },
+            { id: 'mt_prk_belly', name: '豬五花', cat: '六大肉品', rarity: 'R', emoji: '🥓', price: 170, desc: '肥瘦相間三層肉，東坡肉、滷肉飯與韓式烤肉靈魂。' },
+            { id: 'mt_prk_frost', name: '豬霜降', cat: '六大肉品', rarity: 'SR', emoji: '🥩', price: 295, desc: '極致大理石紋油花豬肉，涮火鍋秒熟嫩滑。' },
+
+            { id: 'mt_lmb_rack', name: '羊肩排', cat: '六大肉品', rarity: 'SR', emoji: '🍖', price: 340, desc: '法式小羔羊帶骨肩排，迷迭香煎烤毫無羶味。' },
+            { id: 'mt_lmb_belly', name: '羊五花', cat: '六大肉品', rarity: 'R', emoji: '🥓', price: 210, desc: '油脂豐潤的羊肉片，岡山羊肉爐與孜然烤串絕配。' },
+            { id: 'mt_lmb_shank', name: '羊腱子', cat: '六大肉品', rarity: 'R', emoji: '🍖', price: 225, desc: '帶筋帶肉的小腿腱，紅燒燉煮後軟Q濃郁。' },
+            { id: 'mt_lmb_loin', name: '羊里肌', cat: '六大肉品', rarity: 'SR', emoji: '🥩', price: 320, desc: '羔羊背部最嫩瘦肉，五分熟嫩度堪比菲力。' },
+
+            { id: 'mt_gse_breast', name: '鵝胸', cat: '六大肉品', rarity: 'SR', emoji: '🍗', price: 310, desc: '皮脆肉厚、肉汁濃郁的肥美鵝胸肉。' },
+            { id: 'mt_gse_liver', name: '鵝肝', cat: '六大肉品', rarity: 'SSR', emoji: '🥩', price: 720, desc: '粉嫩肥厚鮮鵝肝，香煎後如絲綢般在舌尖融化。' },
+            { id: 'mt_gse_gizzard', name: '鵝胗', cat: '六大肉品', rarity: 'R', emoji: '🧆', price: 185, desc: '鹽水鵝攤人氣黑白切，脆彈耐嚼越嚼越香。' },
+            { id: 'mt_gse_web', name: '鵝掌', cat: '六大肉品', rarity: 'R', emoji: '🐾', price: 195, desc: '港式鮑汁扣鵝掌主角，皮厚膠質豐盈。' },
+
+            { id: 'mt_dck_breast', name: '鴨胸', cat: '六大肉品', rarity: 'SR', emoji: '🍗', price: 290, desc: '櫻桃鴨厚切鴨胸，煎至鴨皮金黃酥脆、肉色粉紅。' },
+            { id: 'mt_dck_tongue', name: '鴨舌', cat: '六大肉品', rarity: 'SR', emoji: '👅', price: 280, desc: '西門町滷味與三杯名菜，小巧脆嫩帶著軟骨。' },
+            { id: 'mt_dck_web', name: '鴨掌', cat: '六大肉品', rarity: 'R', emoji: '🐾', price: 165, desc: '去骨無骨鴨掌，涼拌蒜泥或滷製皆爽脆。' },
+            { id: 'mt_dck_gizzard', name: '鴨胗', cat: '六大肉品', rarity: 'R', emoji: '🧆', price: 170, desc: '緊實脆口的鴨砂囊，醬滷後越嚼越香。' },
+
+            { id: 'mt_bf_frost', name: '牛霜降', cat: '六大肉品', rarity: 'SR', emoji: '🥩', price: 380, desc: '細密雪花油脂分布均勻，香煎或壽喜燒極品。' },
+            { id: 'mt_bf_ribeye', name: '牛肋眼', cat: '六大肉品', rarity: 'SSR', emoji: '🥩', price: 780, desc: '牛排館之王，老饕上蓋肉與中心油眼交織出極致肉香。' },
+            { id: 'mt_bf_sirloin', name: '牛沙朗', cat: '六大肉品', rarity: 'SR', emoji: '🥩', price: 420, desc: '帶有嚼勁與濃郁牛肉風味的經典後腰脊牛排。' },
+            { id: 'mt_bf_filet', name: '牛菲力', cat: '六大肉品', rarity: 'SSR', emoji: '🥩', price: 810, desc: '牛隻運動量最少的腰內肉，極致軟嫩如奶油切開。' },
+            { id: 'mt_bf_flatiron', name: '牛板腱', cat: '六大肉品', rarity: 'SR', emoji: '🥩', price: 350, desc: '中間貫穿一條嫩筋，煎烤後肉嫩筋Q雙重口感。' },
+            { id: 'mt_bf_belly', name: '牛五花', cat: '六大肉品', rarity: 'R', emoji: '🥓', price: 245, desc: '油脂豐厚、炙燒香氣十足的燒肉與丼飯王牌。' },
+            { id: 'mt_bf_shank', name: '牛腱', cat: '六大肉品', rarity: 'R', emoji: '🍖', price: 260, desc: '半筋半肉花腱，紅燒牛肉麵與滷牛腱心靈魂。' },
+            { id: 'mt_bf_chuckflap', name: '牛翼板', cat: '六大肉品', rarity: 'SR', emoji: '🥩', price: 390, desc: '肩胛部油花最豐富均勻的部位，無筋軟嫩。' },
+            { id: 'mt_bf_shortrib', name: '牛小排', cat: '六大肉品', rarity: 'SSR', emoji: '🍖', price: 750, desc: '全熟依然焦香多汁的無骨牛小排，油香迷人。' },
+            { id: 'mt_bf_tongue', name: '牛舌', cat: '六大肉品', rarity: 'SSR', emoji: '👅', price: 740, desc: '厚切舌根部位脆彈多汁，搭配鹽蔥檸檬絕頂美味。' },
+            { id: 'mt_bf_rib_finger', name: '牛肋條', cat: '六大肉品', rarity: 'R', emoji: '🥩', price: 255, desc: '肋骨間帶筋膜肉條，慢燉咖哩或炭烤超香。' },
+            { id: 'mt_bf_skirt', name: '牛橫膈', cat: '六大肉品', rarity: 'SSR', emoji: '🥩', price: 760, desc: '燒肉店夢幻逸品橫膈膜，濃郁肉汁與獨特軟嫩彈性。' },
+            { id: 'mt_bf_tendon', name: '牛腱子', cat: '六大肉品', rarity: 'R', emoji: '🍖', price: 250, desc: '富含膠質的運動肌群，燉煮後軟糯黏唇。' },
+
+            // --- 頂級珍饈與黑毛和牛分級 (Luxury & Wagyu Grades) ---
+            { id: 'lx_caviar', name: '魚子醬', cat: '和牛珍饈', rarity: 'SSR', emoji: '🖤', price: 960, desc: '世界三大珍饈之一，鱘魚卵在舌尖爆裂出濃郁海洋鹹鮮。' },
+            { id: 'lx_foie_gras', name: '鵝肝醬', cat: '和牛珍饈', rarity: 'SSR', emoji: '🥫', price: 920, desc: '法式宮廷頂級肥鵝肝慕斯，醇厚脂香與微甜酒韻交融。' },
+            { id: 'lx_truffle', name: '松露', cat: '和牛珍饈', rarity: 'SSR', emoji: '🍄', price: 980, desc: '餐桌上的黑鑽石，獨特蕈菇瓦斯與堅果芬芳席捲全場。' },
+            { id: 'lx_matsutake', name: '松茸', cat: '和牛珍饈', rarity: 'SSR', emoji: '🍄', price: 890, desc: '日本秋日菌王，清雅松木芬芳與脆嫩口感無可取代。' },
+
+            { id: 'wg_grade_ca', name: '和牛步留 C~A級', cat: '和牛珍饈', rarity: 'SR', emoji: '📊', price: 460, desc: '日本食用肉格付協會精肉率評級，A級代表最高可食取肉率。' },
+            { id: 'wg_grade_15', name: '和牛肉質 1~5級', cat: '和牛珍饈', rarity: 'SR', emoji: '🏅', price: 490, desc: '依油花、肉色、緊實度與脂肪品質綜合評定，5級為最高殿堂。' },
+            { id: 'wg_bms_12', name: 'BMS 1~12 霜降基準', cat: '和牛珍饈', rarity: 'SSR', emoji: '❄️', price: 860, desc: '脂肪交雜基準最高 No.12，呈現如粉紅藝術品般的極致霜降。' },
+
+            { id: 'wg_matsusaka', name: '松阪黑毛和牛', cat: '和牛珍饈', rarity: 'UR', emoji: '👑', price: 1680, desc: '【日本三大和牛】三重縣處女牛飼育，不飽和脂肪酸極高、25°C即融的藝術品！' },
+            { id: 'wg_kobe', name: '神戶黑毛和牛', cat: '和牛珍饈', rarity: 'UR', emoji: '👑', price: 1580, desc: '【世界代名詞】兵庫縣純血但馬牛嚴選，細膩甘甜肉汁與完美大理石紋。' },
+            { id: 'wg_omi', name: '近江黑毛和牛', cat: '和牛珍饈', rarity: 'UR', emoji: '👑', price: 1520, desc: '【日本最古品牌】滋賀縣琵琶湖畔飼育，肉質芳醇、油脂清爽不膩口。' },
+            { id: 'wg_miyazaki', name: '宮崎黑毛和牛', cat: '和牛珍饈', rarity: 'UR', emoji: '👑', price: 1480, desc: '【和牛奧運四連霸】南國陽光孕育出的濃厚肉味與耀眼雪花油脂。' },
+            { id: 'wg_sendai', name: '仙台黑毛和牛', cat: '和牛珍饈', rarity: 'UR', emoji: '👑', price: 1450, desc: '【唯一全A5限定】宮城縣名水與優質稻草飼育，唯有A5 BMS8以上才能冠名仙台牛！' },
+
+            // --- 擴充：黑毛和牛分級與產地×指定牛肉部位 ---
+            { id: 'wg_c1_bms1', name: 'C1 黑毛和牛 (BMS 1)', cat: '和牛珍饈', rarity: 'R', emoji: '🥩', price: 240, desc: '步留C級、肉質1級且BMS 1的黑毛和牛，赤身精肉比例高、肉味純粹紮實。' },
+            { id: 'wg_b3_bms4', name: 'B3 黑毛和牛 (BMS 4)', cat: '和牛珍饈', rarity: 'R', emoji: '🥩', price: 310, desc: '步留B級、肉質3級且BMS 4的黑毛和牛，瘦肉與細微油花取得日常平衡。' },
+            { id: 'wg_a3_bms6', name: 'A3 黑毛和牛 (BMS 6)', cat: '和牛珍饈', rarity: 'SR', emoji: '🥩', price: 420, desc: '最高精肉率A級搭配肉質3級（BMS 6），油花均勻分布且口感軟嫩不膩。' },
+            { id: 'wg_a4_bms7', name: 'A4 黑毛和牛 (BMS 7)', cat: '和牛珍饈', rarity: 'SR', emoji: '🥩', price: 540, desc: '步留A級、肉質4級（BMS 7）高級黑毛和牛，細膩霜降紋理清晰可見。' },
+            { id: 'wg_a5_bms9', name: 'A5 黑毛和牛 (BMS 9)', cat: '和牛珍饈', rarity: 'SSR', emoji: '❄️', price: 790, desc: '最高等級A5（BMS 9）黑毛和牛，入口即散發濃郁甘甜和牛脂香。' },
+            { id: 'wg_a5_bms11', name: 'A5 黑毛和牛 (BMS 11)', cat: '和牛珍饈', rarity: 'SSR', emoji: '❄️', price: 950, desc: '接近滿分的A5（BMS 11）極上霜降，雪白脂肪交雜如藝術畫作。' },
+
+            { id: 'wg_matsusaka_frost', name: '松阪黑毛和牛・A5霜降', cat: '和牛珍饈', rarity: 'UR', emoji: '🥩', price: 1620, desc: '三重縣松阪黑毛和牛最頂級A5霜降部位，低熔點油脂在舌尖瞬間化開。' },
+            { id: 'wg_matsusaka_ribeye', name: '松阪黑毛和牛・A5肋眼', cat: '和牛珍饈', rarity: 'UR', emoji: '🥩', price: 1720, desc: '松阪黑毛和牛A5肋眼，濃郁上蓋肉與中心油花交織出極致奢華香氣。' },
+            { id: 'wg_matsusaka_filet', name: '松阪黑毛和牛・A5菲力', cat: '和牛珍饈', rarity: 'UR', emoji: '🥩', price: 1780, desc: '松阪黑毛和牛最稀有的A5菲力腰內肉，細緻如絲綢般無筋極嫩。' },
+
+            { id: 'wg_kobe_sirloin', name: '神戶黑毛和牛・A5沙朗', cat: '和牛珍饈', rarity: 'UR', emoji: '🥩', price: 1650, desc: '兵庫縣神戶黑毛和牛A5沙朗，大理石霜降紋路與甘甜肉汁完美融合。' },
+            { id: 'wg_kobe_shortrib', name: '神戶黑毛和牛・A5牛小排', cat: '和牛珍饈', rarity: 'UR', emoji: '🍖', price: 1590, desc: '神戶黑毛和牛A5無骨牛小排，炙燒後焦香油脂與豐富肉汁迸發。' },
+            { id: 'wg_kobe_tongue', name: '神戶黑毛和牛・特選牛舌', cat: '和牛珍饈', rarity: 'SSR', emoji: '👅', price: 940, desc: '神戶黑毛和牛厚切牛舌，脆彈中帶著極為罕見的細膩霜降油香。' },
+
+            { id: 'wg_omi_chuckflap', name: '近江黑毛和牛・A5翼板', cat: '和牛珍饈', rarity: 'UR', emoji: '🥩', price: 1540, desc: '滋賀縣近江黑毛和牛A5翼板，無筋軟嫩、油花細密且尾韻清爽芳醇。' },
+            { id: 'wg_omi_skirt', name: '近江黑毛和牛・A5橫膈', cat: '和牛珍饈', rarity: 'SSR', emoji: '🥩', price: 960, desc: '近江黑毛和牛珍稀橫膈部位，兼具濃厚肉味與彈嫩多汁口感。' },
+            { id: 'wg_omi_belly', name: '近江黑毛和牛・霜降五花', cat: '和牛珍饈', rarity: 'SSR', emoji: '🥓', price: 840, desc: '近江黑毛和牛霜降五花，薄片輕涮即呈現粉嫩誘人光澤。' },
+
+            { id: 'wg_miyazaki_ribeye', name: '宮崎黑毛和牛・A5肋眼', cat: '和牛珍饈', rarity: 'UR', emoji: '🥩', price: 1560, desc: '宮崎黑毛和牛A5肋眼，飽滿肉汁與豐厚雪花油脂展現王者氣勢。' },
+            { id: 'wg_miyazaki_flatiron', name: '宮崎黑毛和牛・A5板腱', cat: '和牛珍饈', rarity: 'SSR', emoji: '🥩', price: 890, desc: '宮崎黑毛和牛A5板腱，中間嫩筋微脆、兩側霜降肉質極致軟嫩。' },
+            { id: 'wg_miyazaki_ribfinger', name: '宮崎黑毛和牛・特選肋條', cat: '和牛珍饈', rarity: 'SR', emoji: '🥩', price: 480, desc: '宮崎黑毛和牛帶筋膜肋條，炭烤後油脂香氣濃郁迷人。' },
+
+            { id: 'wg_sendai_filet', name: '仙台黑毛和牛・A5菲力', cat: '和牛珍饈', rarity: 'UR', emoji: '🥩', price: 1550, desc: '全數達A5等級的仙台黑毛和牛菲力，兼具柔嫩纖維與甘美肉汁。' },
+            { id: 'wg_sendai_sirloin', name: '仙台黑毛和牛・A5沙朗', cat: '和牛珍饈', rarity: 'SSR', emoji: '🥩', price: 930, desc: '仙台黑毛和牛A5沙朗，均衡油花讓每一口都充滿濃郁牛脂芬芳。' },
+            { id: 'wg_sendai_shank', name: '仙台黑毛和牛・嚴選牛腱', cat: '和牛珍饈', rarity: 'SR', emoji: '🍖', price: 470, desc: '仙台黑毛和牛半筋半肉牛腱，慢燉後膠質豐厚、肉香四溢。' },
+
+            { id: 'wg_bms12_ribeye', name: 'BMS 12 極致霜降牛肋眼', cat: '和牛珍饈', rarity: 'SSR', emoji: '❄️', price: 990, desc: '達到脂肪交雜基準最高BMS 12的頂級牛肋眼，細雪般油花入口即化。' },
+            { id: 'wg_bms10_chuckflap', name: 'BMS 10 頂級油花牛翼板', cat: '和牛珍饈', rarity: 'SSR', emoji: '❄️', price: 870, desc: 'BMS 10等級牛翼板，肩胛部最細緻油花分布，香煎炙燒皆為極品。' },
+            { id: 'wg_bms8_flatiron', name: 'BMS 8 嚴選嫩筋牛板腱', cat: '和牛珍饈', rarity: 'SR', emoji: '🥩', price: 520, desc: 'BMS 8等級牛板腱，濃郁牛肉香氣與Q彈嫩筋交織出豐富層次。' },
+            { id: 'wg_a4_tendon', name: 'A4 黑毛和牛・膠質牛腱子', cat: '和牛珍饈', rarity: 'SR', emoji: '🍖', price: 450, desc: 'A4等級黑毛和牛腱子，富含天然膠質與濃厚牛肉精華。' }
+        ];
+
+        // ============================================================================
+        // 2. SECRET CROSS-OVER RECIPES (22 SIGNATURE FUSIONS)
+        // ============================================================================
+        const SECRET_RECIPES = [
+            {
+                ids: ['wg_omi', 'lx_truffle', 's_braised_pork'],
+                name: '近江A5黑松露和牛滷肉飯',
+                rarity: 'UR',
+                emoji: '👑',
+                desc: '近江A5霜降和牛切丁慢燉成極致肉燥，淋在熱騰騰白飯上並現刨黑松露，庶民小吃瞬間化身宮廷盛宴！',
+                stats: { umami: 99, sin: 98, creativity: 96 }
+            },
+            {
+                ids: ['wg_matsusaka', 'lx_foie_gras', 'c_toast'],
+                name: '松阪和牛鵝肝醬羅西尼厚吐司',
+                rarity: 'UR',
+                emoji: '🥪',
+                desc: '25度即融的松阪黑毛和牛搭配香煎法式鵝肝醬，夾入炭烤奶油厚吐司，奢華油脂在口中核爆！',
+                stats: { umami: 98, sin: 99, creativity: 94 }
+            },
+            {
+                ids: ['wg_kobe', 'mt_bf_skirt', 's_sausage_in_sausage'],
+                name: '神戶牛橫膈膜大腸包小腸',
+                rarity: 'UR',
+                emoji: '🌭',
+                desc: '用炭烤神戶和牛與夢幻橫膈膜取代傳統香腸，夾進外酥內Q的糯米腸，夜市攤車的終極傳說！',
+                stats: { umami: 97, sin: 95, creativity: 98 }
+            },
+            {
+                ids: ['sf_king_crab', 'lx_matsutake', 'eg_chawanmushi'],
+                name: '帝王蟹松茸極上茶碗蒸',
+                rarity: 'SSR',
+                emoji: '🍲',
+                desc: '北海道帝王蟹腳與日本秋日松茸融入柴魚蛋液蒸製，開蓋瞬間松木芬芳與海味直衝腦門。',
+                stats: { umami: 96, sin: 72, creativity: 92 }
+            },
+            {
+                ids: ['sf_bluefin_tuna', 'lx_caviar', 'c_soba'],
+                name: '黑鮪魚大腹魚子醬冰鎮蕎麥麵',
+                rarity: 'SSR',
+                emoji: '🍝',
+                desc: '炙燒東港黑鮪魚大腹點綴奢華魚子醬，搭配冰鎮彈牙蕎麥麵，冰火交融的頂級海味饗宴。',
+                stats: { umami: 95, sin: 80, creativity: 93 }
+            },
+            {
+                ids: ['da_blue_cheese', 'd_sijichun', 't_fenjiao'],
+                name: '藍紋起司厚奶蓋四季春佐粉角',
+                rarity: 'SR',
+                emoji: '🧀',
+                desc: '濃烈鹹香的藍紋起司打成綿密奶蓋，淋在花香清雅的四季春上，杯底Q彈粉角越嚼越上癮！',
+                stats: { umami: 85, sin: 88, creativity: 99 }
+            },
+            {
+                ids: ['p_roasted_sp', 't_pudding', 'd_brown_sugar_milk'],
+                name: '烤地瓜布丁黑糖珍珠鮮奶',
+                rarity: 'SR',
+                emoji: '🧋',
+                desc: '綿密黃金烤地瓜泥掛壁，倒入整顆焦糖布丁與黑糖珍珠鮮奶，變成用吸管喝的古早味甜點！',
+                stats: { umami: 84, sin: 94, creativity: 92 }
+            },
+            {
+                ids: ['mt_dck_breast', 'lx_foie_gras', 'p_wheel_pie'],
+                name: '法式鵝肝醬櫻桃鴨胸紅豆餅',
+                rarity: 'SSR',
+                emoji: '🥮',
+                desc: '把台式車輪餅做成法式鹹派！外皮酥脆，咬開竟然是粉嫩鴨胸與濃郁鵝肝醬內餡。',
+                stats: { umami: 93, sin: 92, creativity: 97 }
+            },
+            {
+                ids: ['d_passion_duo', 'fr_mango', 'i_snowflake'],
+                name: '百香雙響炮愛文芒果雪花冰',
+                rarity: 'SR',
+                emoji: '🍧',
+                desc: '牛奶雪花冰淋上酸甜百香雙響炮，鋪滿台南愛文芒果丁，夏日的終極水果炸彈！',
+                stats: { umami: 82, sin: 85, creativity: 89 }
+            },
+            {
+                ids: ['d_icecream_blacktea', 'p_churros', 'f_fried_tangyuan'],
+                name: '冰淇淋紅茶吉拿棒花好月圓聖代',
+                rarity: 'SR',
+                emoji: '🍨',
+                desc: '現炸肉桂吉拿棒直接當湯匙沾冰淇淋紅茶吃，旁邊搭配花生粉炸湯圓，喜宴與遊樂園的夢幻合體！',
+                stats: { umami: 80, sin: 96, creativity: 95 }
+            },
+            {
+                ids: ['mt_prk_matsusaka', 's_popcorn_chicken', 'da_yogurt'],
+                name: '松阪豬鹽酥雞拼盤佐檸檬優格醬',
+                rarity: 'SR',
+                emoji: '🍗',
+                desc: '脆彈黃金六兩豬松阪與九層塔鹹酥雞一起酥炸，沾上清爽微酸優格醬，罪惡感瞬間歸零！',
+                stats: { umami: 90, sin: 87, creativity: 91 }
+            },
+            {
+                ids: ['sf_oyster', 'eg_onsen', 's_braised_pork'],
+                name: '爆漿鮮蚵溫泉蛋滷肉蓋飯',
+                rarity: 'SR',
+                emoji: '🦪',
+                desc: '肥美鮮蚵鋪滿油亮滷肉飯，戳破水嫩溫泉蛋讓金黃蛋液包覆每一粒米飯，海陸雙拼霸主！',
+                stats: { umami: 94, sin: 91, creativity: 88 }
+            },
+            {
+                ids: ['wg_miyazaki', 'p_candied_sp', 'da_butter'],
+                name: '宮崎和牛佐焦糖蜜地瓜黃油燒',
+                rarity: 'UR',
+                emoji: '🥩',
+                desc: '宮崎A5和牛的濃厚肉香遇上黃油煎烤蜜地瓜，甜鹹交織的日式鐵板燒神作。',
+                stats: { umami: 96, sin: 94, creativity: 93 }
+            },
+            {
+                ids: ['s_stinky_tofu', 'da_cheese', 'f_fries'],
+                name: '爆漿起司臭豆腐黃金脆薯',
+                rarity: 'SR',
+                emoji: '🧆',
+                desc: '酥炸臭豆腐淋上牽絲熱起司與脆薯，台美重口味靈魂的史詩級碰撞！',
+                stats: { umami: 88, sin: 97, creativity: 95 }
+            },
+            {
+                ids: ['wg_sendai', 'sf_abalone', 's_beef_noodle'],
+                name: '仙台A5和牛鮑魚帝王牛肉麵',
+                rarity: 'UR',
+                emoji: '🍜',
+                desc: '紅燒牛骨高湯涮入粉紅仙台A5和牛片，搭配厚實鮮鮑魚，一碗入魂的傳奇麵點！',
+                stats: { umami: 99, sin: 90, creativity: 94 }
+            },
+            {
+                ids: ['mt_bf_ribeye', 'da_butter', 'v_potato'],
+                name: '黃油香煎牛肋眼佐綿密馬鈴薯',
+                rarity: 'SSR',
+                emoji: '🥩',
+                desc: '金黃發酵黃油反覆澆淋高溫煎烤牛肋眼，搭配吸飽肉汁的鬆軟馬鈴薯，經典牛排館神作！',
+                stats: { umami: 94, sin: 86, creativity: 82 }
+            },
+            {
+                ids: ['mt_bf_tongue', 'v_bell_pepper', 'c_rice'],
+                name: '炭烤厚切牛舌青椒蓋飯',
+                rarity: 'SSR',
+                emoji: '👅',
+                desc: '脆彈多汁的厚切牛舌搭配爽脆翠綠青椒大火快炒，鋪在熱騰騰白飯上超級下飯！',
+                stats: { umami: 92, sin: 78, creativity: 85 }
+            },
+            {
+                ids: ['mt_bf_filet', 'lx_truffle', 'eg_onsen'],
+                name: '黑松露溫泉蛋菲力牛排丼',
+                rarity: 'UR',
+                emoji: '🥩',
+                desc: '極致軟嫩牛菲力點綴香氣濃郁的黑松露，劃破水嫩溫泉蛋讓金黃蛋液包覆每一口菲力！',
+                stats: { umami: 98, sin: 88, creativity: 93 }
+            },
+            {
+                ids: ['mt_bf_shortrib', 'da_blue_cheese', 'c_bread'],
+                name: '藍紋起司炙燒牛小排麵包堡',
+                rarity: 'SSR',
+                emoji: '🥖',
+                desc: '焦香多汁無骨牛小排抹上濃烈鹹香藍紋起司，夾入剛出爐的香軟麵包中，大人系重口味饗宴！',
+                stats: { umami: 93, sin: 91, creativity: 95 }
+            },
+            {
+                ids: ['mt_bf_shank', 'mt_bf_tendon', 'c_udon'],
+                name: '雙倍半筋半肉濃湯牛腱烏龍麵',
+                rarity: 'SR',
+                emoji: '🍜',
+                desc: '慢燉至軟糯黏唇的牛腱與牛腱子雙拼，搭配滑溜Q彈烏龍麵，每一口都是滿滿牛肉膠質！',
+                stats: { umami: 91, sin: 76, creativity: 84 }
+            },
+            {
+                ids: ['mt_bf_belly', 'da_cheese', 'c_instant_noodle'],
+                name: '炙燒牛五花爆漿起司泡麵',
+                rarity: 'SR',
+                emoji: '🍜',
+                desc: '炙燒逼出香氣的牛五花鋪滿滾燙泡麵，蓋上濃郁牽絲起司，宵夜場最邪惡的幸福滋味！',
+                stats: { umami: 86, sin: 96, creativity: 88 }
+            },
+            {
+                ids: ['mt_bf_rib_finger', 'v_pumpkin', 'v_bamboo_shoot'],
+                name: '鮮甜竹筍南瓜慢燉牛肋條',
+                rarity: 'SR',
+                emoji: '🍲',
+                desc: '油香帶筋的牛肋條與栗子南瓜、鮮採竹筍一同慢火煨煮，蔬菜清甜完美襯托牛肉醇香！',
+                stats: { umami: 89, sin: 74, creativity: 87 }
+            }
+        ];
+
+        // ============================================================================
+        // 3. GAME STATE & SYNTHESIZED AUDIO ENGINE (Tone.js)
+        // ============================================================================
+        const MENU_SLOT_UNLOCK_COSTS = [0, 0, 600, 1500, 3500, 7500, 15000, 30000];
+
+        let state = {
+            coins: 3200,
+            pity: 80,
+            banner: 'all',
+            inventory: {},
+            fusionSlots: [null, null, null],
+            unlockedFusions: [],
+            dexRarity: 'ALL',
+            soundEnabled: true,
+            shopOpen: false,
+            autoServe: false,
+            reputation: 0,
+            totalRevenue: 0,
+            customersServed: 0,
+            unlockedMenuSlots: 2,
+            menuSlots: Array(8).fill(null),
+            customers: [],
+            shopLogs: [],
+            subsidyCooldown: 0,
+            currentPullCards: []
+        };
+
+        let synth = null;
+        function playSound(type) {
+            if (!state.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.25 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C5', '32n', now);
+                } else if (type === 'flip') {
+                    synth.triggerAttackRelease('E5', '16n', now);
+                } else if (type === 'pull') {
+                    synth.triggerAttackRelease(['C4', 'E4', 'G4', 'B4'], '16n', now);
+                } else if (type === 'ssr') {
+                    synth.triggerAttackRelease(['G4', 'B4', 'D5', 'G5'], '8n', now);
+                } else if (type === 'ur') {
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5', 'B5', 'D6'], '4n', now);
+                } else if (type === 'fuse') {
+                    synth.triggerAttackRelease(['D4', 'F#4', 'A4', 'D5'], '8n', now);
+                } else if (type === 'coin') {
+                    synth.triggerAttackRelease(['B5', 'E6'], '32n', now);
+                } else if (type === 'warn') {
+                    synth.triggerAttackRelease('A2', '16n', now);
+                }
+            } catch (e) {
+                // Ignore audio context autoplay restrictions silently
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById('sound-toggle');
+            if (btn) btn.textContent = state.soundEnabled ? '🔊' : '🔇';
+            if (state.soundEnabled) playSound('click');
+        }
+
+        // ============================================================================
+        // 4. PARTICLE FX ENGINE & FLOATING POPUPS
+        // ============================================================================
+        let particles = [];
+        function initParticleCanvas() {
+            const canvas = document.getElementById('fx-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.22;
+                    p.rot += p.vrot;
+                    p.life -= 0.018;
+
+                    if (p.life <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.life);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                    ctx.restore();
+                }
+                requestAnimationFrame(animateParticles);
+            }
+            animateParticles();
+        }
+
+        function spawnConfetti(x, y, count = 30, colors = ['#fbbf24', '#f472b6', '#38bdf8', '#34d399', '#a855f7']) {
+            const originX = typeof x === 'number' && x > 0 ? x : window.innerWidth / 2;
+            const originY = typeof y === 'number' && y > 0 ? y : window.innerHeight / 2;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2.5 + Math.random() * 6.5;
+                particles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3.5,
+                    size: 6 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * Math.PI,
+                    vrot: (Math.random() - 0.5) * 0.25,
+                    life: 1.0
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, colorClass = 'text-amber-300') {
+            const el = document.createElement('div');
+            el.className = `floating-popup text-sm sm:text-base ${colorClass}`;
+            el.style.left = `${x || window.innerWidth / 2}px`;
+            el.style.top = `${y || window.innerHeight / 2}px`;
+            el.textContent = text;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1200);
+        }
+
+        function triggerStageShake() {
+            const stage = document.getElementById('game-stage');
+            if (!stage) return;
+            stage.classList.remove('shake-stage');
+            void stage.offsetWidth;
+            stage.classList.add('shake-stage');
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            if (!box) return;
+            const colors = {
+                info: 'bg-slate-900/95 border-slate-600 text-slate-100',
+                success: 'bg-emerald-950/95 border-emerald-400 text-emerald-200',
+                warn: 'bg-rose-950/95 border-rose-400 text-rose-200'
+            };
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-black shadow-2xl transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = msg;
+            box.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // ============================================================================
+        // 5. NAVIGATION, HUD & SUBSIDY SYSTEM
+        // ============================================================================
+        function switchTab(tabName) {
+            playSound('click');
+            const tabs = ['gacha', 'fusion', 'shop', 'dex', 'cookbook'];
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (view) view.classList.toggle('hidden', t !== tabName);
+                if (btn) {
+                    if (t === tabName) {
+                        btn.className = 'game-btn py-2 px-1 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 border-orange-700 text-slate-950 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 shadow';
+                    } else {
+                        btn.className = 'game-btn py-2 px-1 rounded-xl bg-slate-800/90 border-slate-950 text-slate-300 font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 relative';
+                    }
+                }
+            });
+
+            if (tabName === 'fusion') {
+                renderFusionSlots();
+                renderFusionBag();
+            } else if (tabName === 'shop') {
+                renderShop();
+            } else if (tabName === 'dex') {
+                renderDex();
+            } else if (tabName === 'cookbook') {
+                renderCookbook();
+            }
+        }
+
+        function getShopRankInfo(rep) {
+            if (rep >= 3000) return { title: 'Lv.5 世界美食傳奇殿堂', mult: 1.85, next: 5000, prev: 3000 };
+            if (rep >= 1500) return { title: 'Lv.4 米其林星級名店', mult: 1.55, next: 3000, prev: 1500 };
+            if (rep >= 650) return { title: 'Lv.3 夜市排隊名攤', mult: 1.32, next: 1500, prev: 650 };
+            if (rep >= 150) return { title: 'Lv.2 巷弄人氣食堂', mult: 1.15, next: 650, prev: 150 };
+            return { title: 'Lv.1 巷口美食小推車', mult: 1.00, next: 150, prev: 0 };
+        }
+
+        function updateHeaderStats() {
+            document.getElementById('coin-display').textContent = state.coins.toLocaleString();
+            document.getElementById('pity-counter').textContent = state.pity;
+            const portalPity = document.getElementById('portal-pity-text');
+            if (portalPity) portalPity.textContent = state.pity;
+
+            const ownedUnique = Object.values(state.inventory).filter(c => c > 0).length;
+            document.getElementById('header-progress').textContent = `${ownedUnique} / ${INGREDIENTS_DB.length}`;
+
+            const rank = getShopRankInfo(state.reputation);
+            document.getElementById('hud-rank-badge').textContent = rank.title;
+            const pct = Math.min(100, Math.max(4, Math.round(((state.reputation - rank.prev) / (rank.next - rank.prev)) * 100)));
+            document.getElementById('hud-rep-bar').style.width = `${pct}%`;
+            document.getElementById('hud-rep-text').textContent = `⭐ ${state.reputation} / ${rank.next}`;
+
+            const subBtn = document.getElementById('subsidy-btn');
+            if (subBtn) {
+                if (state.subsidyCooldown > 0) {
+                    subBtn.textContent = `${state.subsidyCooldown}s`;
+                    subBtn.disabled = true;
+                } else if (state.coins >= 1600) {
+                    subBtn.textContent = '+補助';
+                    subBtn.disabled = true;
+                } else {
+                    subBtn.textContent = '+補助';
+                    subBtn.disabled = false;
+                }
+            }
+        }
+
+        function addFreeCoins(evt) {
+            if (state.subsidyCooldown > 0) {
+                playSound('warn');
+                showToast(`補助冷卻中，請等待 ${state.subsidyCooldown} 秒！`, 'warn');
+                return;
+            }
+            if (state.coins >= 1600) {
+                playSound('warn');
+                showToast('目前資金充裕（需低於 1,600 🪙 才可申請補助）！', 'warn');
+                return;
+            }
+            state.coins += 400;
+            state.subsidyCooldown = 60;
+            playSound('coin');
+            if (evt) spawnFloatingText(evt.clientX, evt.clientY, '+400 🪙 餐費補助', 'text-amber-300');
+            updateHeaderStats();
+            showToast('已領取緊急餐費補助 +400 🪙！', 'success');
+        }
+
+        // ============================================================================
+        // 6. GACHA SUMMONING ALTAR & CARD FLIPPING
+        // ============================================================================
+        function isBeefOrWagyu(item) {
+            return item && (item.id.startsWith('mt_bf_') || item.id.startsWith('wg_'));
+        }
+
+        function selectBanner(bannerId) {
+            playSound('click');
+            state.banner = bannerId;
+            ['all', 'wagyu', 'nightmarket'].forEach(id => {
+                const el = document.getElementById(`banner-${id}`);
+                if (!el) return;
+                if (id === bannerId) {
+                    el.className = 'p-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-900/60 to-slate-900/90 text-left transition relative overflow-hidden';
+                } else {
+                    el.className = 'p-3 rounded-2xl border-2 border-slate-700 bg-slate-900/80 hover:border-amber-400/50 text-left transition relative overflow-hidden';
+                }
+            });
+
+            document.getElementById('rate-ur').textContent = 'UR 0.1%';
+            document.getElementById('rate-ssr').textContent = 'SSR 0.9%';
+            document.getElementById('rate-sr').textContent = 'SR 10.0%';
+            document.getElementById('rate-r').textContent = 'R 29.0%';
+            document.getElementById('rate-n').textContent = 'N 60.0%';
+        }
+
+        function rollSingleIngredient(forceSRPlus = false) {
+            state.pity -= 1;
+            let rarity = 'N';
+
+            if (state.pity <= 0) {
+                rarity = 'UR';
+                state.pity = 80;
+            } else {
+                const r = Math.random() * 100;
+                const urRate = 0.1;
+                const ssrRate = 0.9;
+                const srRate = 10.0;
+                const rRate = 29.0;
+
+                if (r < urRate) {
+                    rarity = 'UR';
+                    state.pity = 80;
+                } else if (r < urRate + ssrRate) {
+                    rarity = 'SSR';
+                } else if (r < urRate + ssrRate + srRate || forceSRPlus) {
+                    rarity = 'SR';
+                } else if (r < urRate + ssrRate + srRate + rRate) {
+                    rarity = 'R';
+                } else {
+                    rarity = 'N';
+                }
+            }
+
+            let pool = INGREDIENTS_DB.filter(item => item.rarity === rarity);
+            if (pool.length === 0) pool = INGREDIENTS_DB;
+
+            // Apply Banner Theme Boost within the rolled rarity
+            if (state.banner === 'wagyu') {
+                const beefPool = pool.filter(isBeefOrWagyu);
+                if (beefPool.length > 0 && Math.random() < 0.80) {
+                    pool = beefPool;
+                }
+            } else if (state.banner === 'nightmarket') {
+                const nmPool = pool.filter(i => i.cat === '夜市小吃' || i.cat === '手搖冰品');
+                if (nmPool.length > 0 && Math.random() < 0.75) {
+                    pool = nmPool;
+                }
+            }
+
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            const isNew = !state.inventory[chosen.id];
+            state.inventory[chosen.id] = (state.inventory[chosen.id] || 0) + 1;
+
+            return { item: chosen, isNew, flipped: false };
+        }
+
+        function pullGacha(count, evt) {
+            const cost = count === 10 ? 900 : 100;
+            if (state.coins < cost) {
+                playSound('warn');
+                showToast(`金幣不足！需要 ${cost} 🪙（可在食堂營業賺取金幣）`, 'warn');
+                return;
+            }
+
+            state.coins -= cost;
+            playSound('pull');
+            if (evt) spawnFloatingText(evt.clientX, evt.clientY, `-${cost} 🪙`, 'text-rose-300');
+
+            const results = [];
+            let hasSRPlus = false;
+            for (let i = 0; i < count; i++) {
+                const force = (count === 10 && i === 9 && !hasSRPlus);
+                const res = rollSingleIngredient(force);
+                if (['SR', 'SSR', 'UR'].includes(res.item.rarity)) hasSRPlus = true;
+                results.push(res);
+            }
+
+            state.currentPullCards = results;
+            updateHeaderStats();
+            renderGachaCards();
+        }
+
+        function renderGachaCards() {
+            const idlePortal = document.getElementById('gacha-idle-portal');
+            const grid = document.getElementById('gacha-cards-grid');
+            const flipAllBtn = document.getElementById('flip-all-btn');
+
+            if (idlePortal) idlePortal.classList.add('hidden');
+            if (grid) {
+                grid.classList.remove('hidden');
+                grid.className = state.currentPullCards.length === 1
+                    ? 'w-full max-w-[200px] mx-auto grid grid-cols-1 gap-3'
+                    : 'w-full grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3';
+            }
+
+            const anyUnflipped = state.currentPullCards.some(c => !c.flipped);
+            if (flipAllBtn) flipAllBtn.classList.toggle('hidden', !anyUnflipped);
+
+            const rarityBadgeStyles = {
+                N: 'bg-slate-700 text-slate-200',
+                R: 'bg-emerald-500 text-slate-950',
+                SR: 'bg-sky-400 text-slate-950',
+                SSR: 'bg-amber-400 text-slate-950',
+                UR: 'bg-gradient-to-r from-fuchsia-400 to-amber-300 text-slate-950'
+            };
+
+            grid.innerHTML = state.currentPullCards.map((entry, idx) => {
+                const { item, isNew, flipped } = entry;
+                const backAura = ['SSR', 'UR'].includes(item.rarity)
+                    ? 'border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.5)]'
+                    : 'border-purple-400/60';
+
+                return `
+                <div onclick="handleCardClick(${idx}, event)" class="flip-card h-44 sm:h-48 ${flipped ? 'flipped' : ''}">
+                    <div class="flip-card-inner">
+                        <!-- Card Back (Unflipped Mystery Capsule) -->
+                        <div class="flip-front bg-gradient-to-br from-[#2d1b4e] via-[#1c1133] to-[#130b24] border-2 ${backAura} flex flex-col items-center justify-center p-2 shadow-xl">
+                            <div class="w-12 h-12 rounded-full bg-amber-400/15 border border-amber-300/40 flex items-center justify-center text-2xl animate-pulse">
+                                ✨
+                            </div>
+                            <span class="mt-2 text-[11px] font-black text-amber-200">點擊翻牌</span>
+                            <span class="text-[10px] text-purple-300/80 mt-0.5">${['SSR', 'UR'].includes(item.rarity) ? '🔥 強烈金光!' : '神秘食材'}</span>
+                        </div>
+
+                        <!-- Card Front (Revealed Ingredient) -->
+                        <div class="flip-back rarity-${item.rarity} border-2 p-2.5 flex flex-col justify-between relative overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${rarityBadgeStyles[item.rarity]}">${item.rarity}</span>
+                                ${isNew ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] font-black animate-bounce">NEW</span>' : `<span class="text-[10px] text-amber-300 font-bold">${item.price}🪙</span>`}
+                            </div>
+
+                            <div class="my-auto text-center">
+                                <div class="text-3xl sm:text-4xl drop-shadow">${item.emoji}</div>
+                                <div class="font-black text-xs sm:text-sm text-white mt-1.5 leading-tight line-clamp-2">${item.name}</div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[10px] text-slate-300/90 border-t border-white/10 pt-1">
+                                <span>${item.cat}</span>
+                                <span class="text-amber-200 font-bold">詳情 🔍</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function handleCardClick(idx, evt) {
+            const entry = state.currentPullCards[idx];
+            if (!entry) return;
+            if (!entry.flipped) {
+                flipCard(idx, evt);
+            } else {
+                openIngredientModal(entry.item.id);
+            }
+        }
+
+        function flipCard(idx, evt) {
+            const entry = state.currentPullCards[idx];
+            if (!entry || entry.flipped) return;
+            entry.flipped = true;
+
+            const x = evt ? evt.clientX : window.innerWidth / 2;
+            const y = evt ? evt.clientY : window.innerHeight / 2;
+
+            if (entry.item.rarity === 'UR') {
+                playSound('ur');
+                triggerStageShake();
+                spawnConfetti(x, y, 55, ['#f472b6', '#fbbf24', '#a855f7', '#ffffff']);
+                spawnFloatingText(x, y, `👑 UR 傳說！${entry.item.name}`, 'text-fuchsia-300');
+            } else if (entry.item.rarity === 'SSR') {
+                playSound('ssr');
+                triggerStageShake();
+                spawnConfetti(x, y, 32, ['#fbbf24', '#f59e0b', '#fef08a']);
+                spawnFloatingText(x, y, `✨ SSR 極稀有！${entry.item.name}`, 'text-amber-300');
+            } else {
+                playSound('flip');
+            }
+
+            renderGachaCards();
+        }
+
+        function flipAllCards() {
+            let maxRarity = 'N';
+            const rankOrder = { N: 1, R: 2, SR: 3, SSR: 4, UR: 5 };
+            state.currentPullCards.forEach(entry => {
+                if (!entry.flipped) {
+                    entry.flipped = true;
+                    if (rankOrder[entry.item.rarity] > rankOrder[maxRarity]) {
+                        maxRarity = entry.item.rarity;
+                    }
+                }
+            });
+
+            if (maxRarity === 'UR') {
+                playSound('ur');
+                triggerStageShake();
+                spawnConfetti(window.innerWidth / 2, window.innerHeight / 2, 65);
+            } else if (maxRarity === 'SSR') {
+                playSound('ssr');
+                triggerStageShake();
+                spawnConfetti(window.innerWidth / 2, window.innerHeight / 2, 36);
+            } else {
+                playSound('flip');
+            }
+
+            renderGachaCards();
+        }
+
+        // ============================================================================
+        // 7. ALCHEMY CAULDRON FUSION SYSTEM
+        // ============================================================================
+        function toggleRecipeHints() {
+            playSound('click');
+            const box = document.getElementById('recipe-hints-box');
+            if (!box) return;
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                box.innerHTML = SECRET_RECIPES.map(rec => {
+                    const ingNames = rec.ids.map(id => {
+                        const it = INGREDIENTS_DB.find(x => x.id === id);
+                        return it ? `${it.emoji}${it.name}` : id;
+                    }).join(' + ');
+                    const unlocked = state.unlockedFusions.some(u => u.name === rec.name);
+                    return `
+                    <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white/5">
+                        <span class="text-slate-300">${ingNames}</span>
+                        <span class="font-black ${unlocked ? 'text-emerald-300' : 'text-amber-300'}">
+                            ${unlocked ? `✅ ${rec.name}` : `❓ [${rec.rarity}] 秘傳料理`}
+                        </span>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function addIngredientToFusion(id) {
+            const owned = state.inventory[id] || 0;
+            const usedInSlots = state.fusionSlots.filter(s => s === id).length;
+            if (owned - usedInSlots <= 0) {
+                playSound('warn');
+                showToast('該食材數量不足！', 'warn');
+                return;
+            }
+            const emptyIdx = state.fusionSlots.findIndex(s => s === null);
+            if (emptyIdx === -1) {
+                playSound('warn');
+                showToast('煉金鍋 3 個素材欄已滿！', 'warn');
+                return;
+            }
+            playSound('click');
+            state.fusionSlots[emptyIdx] = id;
+            renderFusionSlots();
+            renderFusionBag();
+        }
+
+        function clearFusionSlot(idx) {
+            if (!state.fusionSlots[idx]) return;
+            playSound('click');
+            state.fusionSlots[idx] = null;
+            renderFusionSlots();
+            renderFusionBag();
+        }
+
+        function clearAllFusionSlots() {
+            playSound('click');
+            state.fusionSlots = [null, null, null];
+            renderFusionSlots();
+            renderFusionBag();
+        }
+
+        function renderFusionSlots() {
+            for (let i = 0; i < 3; i++) {
+                const slotEl = document.getElementById(`fusion-slot-${i}`);
+                if (!slotEl) continue;
+                const id = state.fusionSlots[i];
+                if (!id) {
+                    slotEl.className = 'aspect-square rounded-2xl border-2 border-dashed border-purple-400/50 bg-slate-900/80 hover:border-amber-400 flex flex-col items-center justify-center p-2 cursor-pointer transition text-center';
+                    slotEl.innerHTML = `<span class="text-2xl opacity-40">➕</span><span class="text-[11px] text-slate-400 mt-1">素材${['一', '二', '三'][i]}</span>`;
+                } else {
+                    const item = INGREDIENTS_DB.find(x => x.id === id);
+                    slotEl.className = `aspect-square rounded-2xl border-2 rarity-${item.rarity} flex flex-col items-center justify-center p-2 cursor-pointer transition text-center relative`;
+                    slotEl.innerHTML = `
+                        <span class="absolute top-1 right-1.5 text-[10px] text-rose-300 font-black">✕</span>
+                        <span class="text-3xl sm:text-4xl">${item.emoji}</span>
+                        <span class="font-black text-xs text-white mt-1 line-clamp-1">${item.name}</span>
+                        <span class="text-[10px] text-amber-300 font-bold">${item.price} 🪙</span>
+                    `;
+                }
+            }
+            const fuseBtn = document.getElementById('fuse-btn');
+            if (fuseBtn) {
+                fuseBtn.disabled = state.fusionSlots.some(s => s === null);
+            }
+        }
+
+        function renderFusionBag() {
+            const grid = document.getElementById('fusion-bag-grid');
+            const filter = document.getElementById('bag-cat-filter')?.value || 'ALL';
+            if (!grid) return;
+
+            const ownedItems = INGREDIENTS_DB.filter(item => {
+                const count = state.inventory[item.id] || 0;
+                if (count <= 0) return false;
+                if (filter === 'ALL') return true;
+                if (filter === 'BEEF_ALL') return isBeefOrWagyu(item);
+                return item.cat === filter;
+            });
+
+            if (ownedItems.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400">背包中尚無此分類食材，快去「🔮 食材召喚」抽卡吧！</div>`;
+                return;
+            }
+
+            grid.innerHTML = ownedItems.map(item => {
+                const total = state.inventory[item.id] || 0;
+                const used = state.fusionSlots.filter(s => s === item.id).length;
+                const avail = total - used;
+                return `
+                <div onclick="addIngredientToFusion('${item.id}')" class="p-2 rounded-2xl border rarity-${item.rarity} flex flex-col items-center text-center cursor-pointer transition hover:scale-[1.03] relative ${avail <= 0 ? 'opacity-40' : ''}">
+                    <button onclick="event.stopPropagation(); openIngredientModal('${item.id}')" title="查看食材介紹" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-black/60 text-[10px] flex items-center justify-center hover:bg-amber-400 hover:text-slate-950">🔍</button>
+                    <span class="absolute top-1 right-1.5 px-1.5 py-0.2 rounded bg-black/70 text-[10px] font-black text-amber-300">×${avail}</span>
+                    <span class="text-2xl mt-2">${item.emoji}</span>
+                    <span class="font-black text-[11px] text-white mt-1 line-clamp-1">${item.name}</span>
+                    <span class="text-[10px] text-slate-300">${item.price} 🪙</span>
+                </div>`;
+            }).join('');
+        }
+
+        function executeFusion(evt) {
+            if (state.fusionSlots.some(s => s === null)) return;
+
+            const selectedIds = [...state.fusionSlots];
+            const items = selectedIds.map(id => INGREDIENTS_DB.find(x => x.id === id));
+
+            // Consume ingredients from inventory
+            selectedIds.forEach(id => {
+                state.inventory[id] = Math.max(0, (state.inventory[id] || 0) - 1);
+            });
+            state.fusionSlots = [null, null, null];
+
+            // Check if matches any Secret Recipe (order-independent)
+            const sortedSelected = [...selectedIds].sort().join('|');
+            const matchedSecret = SECRET_RECIPES.find(rec => [...rec.ids].sort().join('|') === sortedSelected);
+
+            const rawSum = items.reduce((sum, it) => sum + it.price, 0);
+            const rarityRank = { N: 1, R: 2, SR: 3, SSR: 4, UR: 5 };
+            const maxRarVal = Math.max(...items.map(it => rarityRank[it.rarity]));
+
+            let dish;
+            if (matchedSecret) {
+                const mult = matchedSecret.rarity === 'UR' ? 1.85 : matchedSecret.rarity === 'SSR' ? 1.65 : 1.45;
+                const sellPrice = Math.round(rawSum * mult + (matchedSecret.stats.umami + matchedSecret.stats.creativity) * 1.5);
+                dish = {
+                    uid: `dish_${Date.now()}`,
+                    name: matchedSecret.name,
+                    rarity: matchedSecret.rarity,
+                    emoji: matchedSecret.emoji,
+                    desc: matchedSecret.desc,
+                    ingredients: items.map(i => i.name),
+                    price: sellPrice,
+                    stats: matchedSecret.stats,
+                    isSecret: true
+                };
+            } else {
+                const genRarity = maxRarVal >= 5 ? 'UR' : maxRarVal >= 4 ? 'SSR' : maxRarVal >= 3 ? 'SR' : 'R';
+                const mult = genRarity === 'UR' ? 1.65 : genRarity === 'SSR' ? 1.48 : genRarity === 'SR' ? 1.32 : 1.20;
+                const umami = Math.min(99, 65 + maxRarVal * 6 + Math.floor(Math.random() * 8));
+                const sin = Math.min(99, 60 + Math.floor(Math.random() * 35));
+                const creativity = Math.min(99, 72 + Math.floor(Math.random() * 25));
+                const sellPrice = Math.round(rawSum * mult + (umami + creativity));
+
+                const styles = ['炙燒', '秘製', '濃郁', '跨界', '爆漿', '極上'];
+                const styleWord = styles[Math.floor(Math.random() * styles.length)];
+                dish = {
+                    uid: `dish_${Date.now()}`,
+                    name: `${styleWord}${items[0].name}佐${items[1].name}伴${items[2].name}`,
+                    rarity: genRarity,
+                    emoji: items[0].emoji,
+                    desc: `主廚以「${items[0].name}」、「${items[1].name}」與「${items[2].name}」大膽跨界融合而成的原創特調料理！`,
+                    ingredients: items.map(i => i.name),
+                    price: sellPrice,
+                    stats: { umami, sin, creativity },
+                    isSecret: false
+                };
+            }
+
+            // First-time discovery R&D bonus (15%)
+            const existing = state.unlockedFusions.find(d => d.name === dish.name);
+            let bonusCoins = 0;
+            if (!existing) {
+                state.unlockedFusions.unshift(dish);
+                bonusCoins = Math.round(dish.price * 0.15);
+                state.coins += bonusCoins;
+            }
+
+            playSound('fuse');
+            triggerStageShake();
+            const x = evt ? evt.clientX : window.innerWidth / 2;
+            const y = evt ? evt.clientY : window.innerHeight / 2;
+            spawnConfetti(x, y, dish.isSecret ? 50 : 28);
+
+            updateHeaderStats();
+            renderFusionSlots();
+            renderFusionBag();
+            showFusionResultModal(dish, bonusCoins);
+        }
+
+        function showFusionResultModal(dish, bonusCoins) {
+            const modal = document.getElementById('game-modal');
+            const card = document.getElementById('modal-card');
+            if (!modal || !card) return;
+
+            card.innerHTML = `
+                <div class="space-y-3">
+                    <div class="inline-block px-3 py-1 rounded-full text-xs font-black ${dish.isSecret ? 'bg-amber-400 text-slate-950' : 'bg-purple-500 text-white'}">
+                        ${dish.isSecret ? '👑 解鎖秘傳跨界名菜！' : '⚗️ 煉金融合成功！'}
+                    </div>
+                    <div class="text-5xl py-2 drop-shadow-lg">${dish.emoji}</div>
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-white/10 text-amber-300 text-xs font-black">[${dish.rarity}]</span>
+                        <h3 class="text-lg sm:text-xl font-black text-white mt-1">${dish.name}</h3>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${dish.desc}</p>
+                    <div class="grid grid-cols-3 gap-2 p-2.5 rounded-2xl bg-black/40 border border-white/10 text-xs">
+                        <div><div class="text-slate-400 text-[10px]">鮮味</div><div class="font-black text-emerald-300">${dish.stats.umami}</div></div>
+                        <div><div class="text-slate-400 text-[10px]">罪惡感</div><div class="font-black text-rose-300">${dish.stats.sin}</div></div>
+                        <div><div class="text-slate-400 text-[10px]">創意度</div><div class="font-black text-sky-300">${dish.stats.creativity}</div></div>
+                    </div>
+                    <div class="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs font-black text-amber-200">
+                        食堂定價：${dish.price.toLocaleString()} 🪙
+                        ${bonusCoins > 0 ? `<span class="block text-emerald-300 mt-0.5">首次研發獎金 +${bonusCoins} 🪙！</span>` : ''}
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="closeModal()" class="game-btn flex-1 py-2.5 rounded-xl bg-slate-800 border-slate-950 text-slate-200 font-bold text-xs">收進食譜冊</button>
+                        <button onclick="quickListDishToMenu('${dish.uid}')" class="game-btn flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 border-teal-800 text-slate-950 font-black text-xs">🏮 立即上架食堂</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        // ============================================================================
+        // 8. NIGHT MARKET RESTAURANT SIMULATION (UNLOCKABLE SLOTS + SINGLE DISH RULE)
+        // ============================================================================
+        const CUSTOMER_ARCHETYPES = [
+            { name: '米其林秘密客', sprite: '🕵️', wishCat: '和牛珍饈', wishLabel: '頂級和牛/珍饈', tipMult: 1.35 },
+            { name: '和牛狂熱老饕', sprite: '🧔', wishCat: 'BEEF_ALL', wishLabel: '極品牛肉料理', tipMult: 1.28 },
+            { name: '手搖冰品控', sprite: '🧑‍🎓', wishCat: '手搖冰品', wishLabel: '手搖飲或冰品', tipMult: 1.20 },
+            { name: '深夜罪惡食客', sprite: '🧑‍🎤', wishCat: '夜市小吃', wishLabel: '邪惡夜市小吃', tipMult: 1.22 },
+            { name: '海味船長老饕', sprite: ' captains', sprite: 'Captain', wishCat: '海鮮蛋類', wishLabel: '鮮甜海產/蛋料理', tipMult: 1.25 },
+            { name: '跨界獵奇美食家', sprite: '👩‍🎨', wishCat: 'FUSION_ONLY', wishLabel: '煉金跨界料理', tipMult: 1.32 }
+        ];
+        CUSTOMER_ARCHETYPES[4].sprite = '🧔‍♂️';
+
+        function isDishOnMenu(type, refId) {
+            return state.menuSlots.some(slot => slot && slot.type === type && slot.refId === refId);
+        }
+
+        function unlockMenuSlot(slotIdx, evt) {
+            if (slotIdx !== state.unlockedMenuSlots) {
+                playSound('warn');
+                showToast('請依序擴建解鎖前一個席位！', 'warn');
+                return;
+            }
+            const cost = MENU_SLOT_UNLOCK_COSTS[slotIdx] || 30000;
+            if (state.coins < cost) {
+                playSound('warn');
+                showToast(`資金不足！解鎖第 ${slotIdx + 1} 席需要 ${cost.toLocaleString()} 🪙`, 'warn');
+                return;
+            }
+            state.coins -= cost;
+            state.unlockedMenuSlots += 1;
+            playSound('coin');
+            if (evt) {
+                spawnConfetti(evt.clientX, evt.clientY, 24);
+                spawnFloatingText(evt.clientX, evt.clientY, `-${cost.toLocaleString()} 🪙 解鎖新席位！`, 'text-emerald-300');
+            }
+            updateHeaderStats();
+            renderShop();
+            showToast(`成功擴建第 ${state.unlockedMenuSlots} 個木牌菜單席位！`, 'success');
+        }
+
+        function openMenuSlotPicker(slotIdx) {
+            if (slotIdx >= state.unlockedMenuSlots) return;
+            playSound('click');
+
+            const modal = document.getElementById('game-modal');
+            const card = document.getElementById('modal-card');
+            if (!modal || !card) return;
+
+            const fusionOptions = state.unlockedFusions.map(dish => {
+                const already = isDishOnMenu('fusion', dish.uid);
+                return `
+                <button ${already ? 'disabled' : `onclick="assignMenuSlot(${slotIdx}, 'fusion', '${dish.uid}')"`} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition ${already ? 'bg-slate-900/50 border-slate-800 opacity-50 cursor-not-allowed' : 'bg-purple-950/50 border-purple-400/40 hover:border-amber-400'}">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">${dish.emoji}</span>
+                        <div>
+                            <div class="font-black text-xs text-white">${dish.name}</div>
+                            <div class="text-[10px] text-purple-300">[${dish.rarity}] 煉金跨界料理</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-black ${already ? 'text-slate-400' : 'text-amber-300'}">
+                        ${already ? '已上架中' : `${dish.price} 🪙`}
+                    </span>
+                </button>`;
+            }).join('');
+
+            const ownedIngredients = INGREDIENTS_DB.filter(it => (state.inventory[it.id] || 0) > 0)
+                .sort((a, b) => b.price - a.price);
+
+            const rawOptions = ownedIngredients.map(it => {
+                const already = isDishOnMenu('raw', it.id);
+                return `
+                <button ${already ? 'disabled' : `onclick="assignMenuSlot(${slotIdx}, 'raw', '${it.id}')"`} class="w-full p-2 rounded-xl border text-left flex items-center justify-between transition ${already ? 'bg-slate-900/50 border-slate-800 opacity-50 cursor-not-allowed' : 'bg-slate-900/90 border-slate-700 hover:border-amber-400'}">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">${it.emoji}</span>
+                        <div>
+                            <div class="font-bold text-xs text-slate-100">${it.name} <span class="text-[10px] text-slate-400">(庫存×${state.inventory[it.id]})</span></div>
+                            <div class="text-[10px] text-slate-400">[${it.rarity}] ${it.cat}</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-black ${already ? 'text-slate-400' : 'text-amber-300'}">
+                        ${already ? '已上架中' : `${it.price} 🪙`}
+                    </span>
+                </button>`;
+            }).join('');
+
+            card.innerHTML = `
+                <div class="space-y-3 text-left">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-black text-base text-amber-300">📋 選擇第 ${slotIdx + 1} 席上架菜色</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm font-black">✕</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">每道料理或食材在今日菜單上最多只能佔用 1 個席位。</p>
+                    <div class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                        ${fusionOptions ? `<div class="text-[11px] font-black text-purple-300">⚗️ 秘傳煉金料理</div>${fusionOptions}` : ''}
+                        <div class="text-[11px] font-black text-emerald-300 pt-1">🍱 庫存單品食材</div>
+                        ${rawOptions || '<div class="text-xs text-slate-400 py-4 text-center">尚無庫存食材，請先前往抽卡召喚！</div>'}
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function assignMenuSlot(slotIdx, type, refId) {
+            if (isDishOnMenu(type, refId)) {
+                playSound('warn');
+                showToast('這道菜已經在菜單上了（每道料理限擺 1 席）！', 'warn');
+                return;
+            }
+            state.menuSlots[slotIdx] = { type, refId };
+            playSound('click');
+            closeModal();
+            renderShop();
+        }
+
+        function removeMenuSlot(slotIdx, evt) {
+            if (evt) evt.stopPropagation();
+            playSound('click');
+            state.menuSlots[slotIdx] = null;
+            renderShop();
+        }
+
+        function clearMenuSlots() {
+            playSound('click');
+            state.menuSlots = Array(8).fill(null);
+            renderShop();
+        }
+
+        function autoFillBestMenu() {
+            playSound('click');
+            const candidates = [];
+            state.unlockedFusions.forEach(d => {
+                candidates.push({ type: 'fusion', refId: d.uid, price: d.price });
+            });
+            INGREDIENTS_DB.forEach(it => {
+                if ((state.inventory[it.id] || 0) > 0) {
+                    candidates.push({ type: 'raw', refId: it.id, price: it.price });
+                }
+            });
+            candidates.sort((a, b) => b.price - a.price);
+
+            const nextSlots = Array(8).fill(null);
+            let count = 0;
+            for (const cand of candidates) {
+                if (count >= state.unlockedMenuSlots) break;
+                if (!nextSlots.some(s => s && s.type === cand.type && s.refId === cand.refId)) {
+                    nextSlots[count] = { type: cand.type, refId: cand.refId };
+                    count++;
+                }
+            }
+            state.menuSlots = nextSlots;
+            renderShop();
+            showToast(`已自動上架最高單價的 ${count} 道不重複招牌菜！`, 'success');
+        }
+
+        function quickListDishToMenu(uid) {
+            closeModal();
+            switchTab('shop');
+            if (isDishOnMenu('fusion', uid)) {
+                showToast('該料理已經在菜單上了！', 'info');
+                return;
+            }
+            let emptyIdx = -1;
+            for (let i = 0; i < state.unlockedMenuSlots; i++) {
+                if (!state.menuSlots[i]) {
+                    emptyIdx = i;
+                    break;
+                }
+            }
+            if (emptyIdx === -1) {
+                emptyIdx = 0;
+            }
+            state.menuSlots[emptyIdx] = { type: 'fusion', refId: uid };
+            renderShop();
+            showToast(`已上架至第 ${emptyIdx + 1} 席木牌菜單！`, 'success');
+        }
+
+        function resolveMenuSlotItem(slot) {
+            if (!slot) return null;
+            if (slot.type === 'fusion') {
+                const dish = state.unlockedFusions.find(d => d.uid === slot.refId);
+                if (!dish) return null;
+                return {
+                    type: 'fusion',
+                    refId: dish.uid,
+                    name: dish.name,
+                    emoji: dish.emoji,
+                    rarity: dish.rarity,
+                    price: dish.price,
+                    cat: 'FUSION_ONLY',
+                    isBeef: false
+                };
+            } else {
+                const it = INGREDIENTS_DB.find(x => x.id === slot.refId);
+                if (!it) return null;
+                return {
+                    type: 'raw',
+                    refId: it.id,
+                    name: it.name,
+                    emoji: it.emoji,
+                    rarity: it.rarity,
+                    price: it.price,
+                    cat: it.cat,
+                    isBeef: isBeefOrWagyu(it),
+                    stock: state.inventory[it.id] || 0
+                };
+            }
+        }
+
+        function toggleShopOpen() {
+            const activeDishes = state.menuSlots.slice(0, state.unlockedMenuSlots).map(resolveMenuSlotItem).filter(Boolean);
+            if (!state.shopOpen && activeDishes.length === 0) {
+                playSound('warn');
+                showToast('請先在今日木牌菜單上架至少 1 道料理！', 'warn');
+                return;
+            }
+            state.shopOpen = !state.shopOpen;
+            playSound('click');
+            const dot = document.getElementById('shop-live-dot');
+            if (dot) dot.classList.toggle('hidden', !state.shopOpen);
+
+            if (state.shopOpen && state.customers.length === 0) {
+                spawnCustomer();
+            }
+            renderShop();
+        }
+
+        function toggleAutoServe() {
+            state.autoServe = !state.autoServe;
+            playSound('click');
+            renderShop();
+        }
+
+        function spawnCustomer() {
+            if (state.customers.length >= 4) return;
+            const arch = CUSTOMER_ARCHETYPES[Math.floor(Math.random() * CUSTOMER_ARCHETYPES.length)];
+            const activeMenu = state.menuSlots.slice(0, state.unlockedMenuSlots).map(resolveMenuSlotItem).filter(Boolean);
+            const hasMatch = activeMenu.some(item => doesDishMatchCustomer(item, arch));
+            const maxPatience = hasMatch ? 25 : 16;
+
+            state.customers.push({
+                id: `cust_${Date.now()}_${Math.random()}`,
+                ...arch,
+                patience: maxPatience,
+                maxPatience
+            });
+        }
+
+        function doesDishMatchCustomer(dishInfo, customer) {
+            if (!dishInfo || !customer) return false;
+            if (customer.wishCat === 'FUSION_ONLY') return dishInfo.type === 'fusion';
+            if (customer.wishCat === 'BEEF_ALL') return dishInfo.isBeef || dishInfo.name.includes('牛');
+            return dishInfo.cat === customer.wishCat;
+        }
+
+        function serveCustomer(custId, isAuto = false, evt = null) {
+            const custIdx = state.customers.findIndex(c => c.id === custId);
+            if (custIdx === -1) return;
+            const customer = state.customers[custIdx];
+
+            // Gather available menu items (raw items require stock > 0)
+            const availableSlots = [];
+            for (let i = 0; i < state.unlockedMenuSlots; i++) {
+                const info = resolveMenuSlotItem(state.menuSlots[i]);
+                if (!info) continue;
+                if (info.type === 'raw' && (state.inventory[info.refId] || 0) <= 0) continue;
+                availableSlots.push({ slotIdx: i, info });
+            }
+
+            if (availableSlots.length === 0) {
+                if (!isAuto) {
+                    playSound('warn');
+                    showToast('菜單上的食材已售罄或未上架！請補貨或更換菜單', 'warn');
+                }
+                return;
+            }
+
+            // Pick best matching dish or highest priced dish
+            const matching = availableSlots.filter(s => doesDishMatchCustomer(s.info, customer));
+            const chosenEntry = (matching.length > 0 ? matching : availableSlots)
+                .sort((a, b) => b.info.price - a.info.price)[0];
+
+            const dish = chosenEntry.info;
+            const isMatch = doesDishMatchCustomer(dish, customer);
+
+            // Deduct raw stock if single ingredient
+            if (dish.type === 'raw') {
+                state.inventory[dish.refId] = Math.max(0, (state.inventory[dish.refId] || 0) - 1);
+            }
+
+            // Calculate hard-mode net profit (42% base net margin)
+            const rank = getShopRankInfo(state.reputation);
+            let netEarn = dish.price * 0.42 * rank.mult;
+            if (isMatch) {
+                netEarn *= customer.tipMult;
+            } else {
+                netEarn *= 0.60; // Picky customer discount
+            }
+            if (isAuto) {
+                netEarn *= 0.85; // Auto-staff efficiency penalty
+            } else {
+                netEarn *= 1.10; // Manual enthusiasm tip
+            }
+            netEarn = Math.max(12, Math.round(netEarn));
+
+            const repGain = isMatch ? (dish.type === 'fusion' ? 18 : 12) : 4;
+            state.coins += netEarn;
+            state.totalRevenue += netEarn;
+            state.customersServed += 1;
+            state.reputation += repGain;
+
+            state.customers.splice(custIdx, 1);
+
+            const logMsg = `${isAuto ? '🤖' : '👨‍🍳'} 招待【${customer.name}】享用「${dish.name}」${isMatch ? '💖大滿足' : '😐勉強接受'}：淨賺 +${netEarn} 🪙 (+${repGain}⭐)`;
+            state.shopLogs.unshift(logMsg);
+            if (state.shopLogs.length > 20) state.shopLogs.pop();
+
+            if (!isAuto) {
+                playSound('coin');
+                const x = evt ? evt.clientX : window.innerWidth / 2;
+                const y = evt ? evt.clientY : window.innerHeight / 2;
+                spawnFloatingText(x, y, `+${netEarn} 🪙  +${repGain}⭐`, isMatch ? 'text-emerald-300' : 'text-amber-300');
+                if (isMatch) spawnConfetti(x, y, 16);
+            }
+
+            updateHeaderStats();
+            renderShop();
+        }
+
+        function renderShop() {
+            const rank = getShopRankInfo(state.reputation);
+            document.getElementById('shop-rank-title').textContent = rank.title;
+            document.getElementById('shop-rank-mult').textContent = `收益倍率 ×${rank.mult.toFixed(2)}`;
+            document.getElementById('shop-total-rev').textContent = state.totalRevenue.toLocaleString();
+            document.getElementById('shop-served-count').textContent = state.customersServed;
+
+            // Shop Open Button
+            const openBtn = document.getElementById('toggle-shop-btn');
+            const openIcon = document.getElementById('shop-open-icon');
+            const openLabel = document.getElementById('shop-open-label');
+            if (state.shopOpen) {
+                openBtn.className = 'game-btn px-4 py-2 rounded-xl bg-gradient-to-b from-rose-500 to-red-700 border-red-950 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-lg';
+                openIcon.textContent = '⏸️';
+                openLabel.textContent = '打烊休息';
+            } else {
+                openBtn.className = 'game-btn px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-emerald-800 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-lg';
+                openIcon.textContent = '▶️';
+                openLabel.textContent = '開始營業';
+            }
+
+            // Auto Serve Button
+            const autoBtn = document.getElementById('toggle-auto-btn');
+            const autoLabel = document.getElementById('auto-serve-label');
+            const staffBox = document.getElementById('staff-sprite-box');
+            if (state.autoServe) {
+                autoBtn.className = 'game-btn px-3.5 py-2 rounded-xl bg-purple-600 border-purple-900 text-white font-black text-xs flex items-center gap-1.5';
+                autoLabel.textContent = '店員代班: 開';
+                if (staffBox) { staffBox.classList.remove('hidden'); staffBox.classList.add('flex'); }
+            } else {
+                autoBtn.className = 'game-btn px-3.5 py-2 rounded-xl bg-slate-800 border-slate-950 text-slate-300 font-black text-xs flex items-center gap-1.5';
+                autoLabel.textContent = '店員代班: 關';
+                if (staffBox) { staffBox.classList.add('hidden'); staffBox.classList.remove('flex'); }
+            }
+
+            // Menu Slots Badge & Grid (8 total, unlockable sequentially)
+            document.getElementById('menu-slot-count-badge').textContent = `已解鎖 ${state.unlockedMenuSlots} / 8 席`;
+            const menuGrid = document.getElementById('menu-slots-grid');
+            if (menuGrid) {
+                let html = '';
+                for (let i = 0; i < 8; i++) {
+                    if (i < state.unlockedMenuSlots) {
+                        const info = resolveMenuSlotItem(state.menuSlots[i]);
+                        if (!info) {
+                            html += `
+                            <div onclick="openMenuSlotPicker(${i})" class="p-2.5 rounded-2xl border-2 border-dashed border-amber-500/40 bg-black/30 hover:border-amber-400 cursor-pointer flex flex-col items-center justify-center min-h-[86px] transition">
+                                <span class="text-lg opacity-60">➕</span>
+                                <span class="text-[11px] font-bold text-amber-200/80 mt-1">第 ${i + 1} 席空位</span>
+                            </div>`;
+                        } else {
+                            const outOfStock = info.type === 'raw' && info.stock <= 0;
+                            html += `
+                            <div onclick="openMenuSlotPicker(${i})" class="p-2.5 rounded-2xl border-2 rarity-${info.rarity} cursor-pointer relative flex flex-col justify-between min-h-[86px] ${outOfStock ? 'opacity-50' : ''}">
+                                <button onclick="removeMenuSlot(${i}, event)" class="absolute top-1 right-1.5 text-[10px] text-rose-300 font-black hover:text-white">✕</button>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xl">${info.emoji}</span>
+                                    <span class="font-black text-xs text-white line-clamp-1">${info.name}</span>
+                                </div>
+                                <div class="flex items-center justify-between text-[10px] mt-2 pt-1 border-t border-white/10">
+                                    <span class="text-amber-300 font-black">${info.price} 🪙</span>
+                                    <span class="text-slate-300">${info.type === 'fusion' ? '無限供應' : `庫存:${info.stock}`}</span>
+                                </div>
+                            </div>`;
+                        }
+                    } else {
+                        const cost = MENU_SLOT_UNLOCK_COSTS[i];
+                        const isNext = (i === state.unlockedMenuSlots);
+                        html += `
+                        <div onclick="unlockMenuSlot(${i}, event)" class="p-2.5 rounded-2xl border-2 ${isNext ? 'border-amber-400/70 bg-amber-950/30 hover:bg-amber-900/40 cursor-pointer' : 'border-slate-800 bg-slate-950/60 opacity-55 cursor-not-allowed'} flex flex-col items-center justify-center min-h-[86px] text-center transition">
+                            <span class="text-base">${isNext ? '🔓' : '🔒'}</span>
+                            <span class="text-[11px] font-black ${isNext ? 'text-amber-200' : 'text-slate-400'} mt-0.5">第 ${i + 1} 席未解鎖</span>
+                            <span class="text-[10px] font-bold text-amber-400 mt-0.5">${cost.toLocaleString()} 🪙</span>
+                        </div>`;
+                    }
+                }
+                menuGrid.innerHTML = html;
+            }
+
+            // Customers Stage
+            const custStage = document.getElementById('customers-stage');
+            if (custStage) {
+                if (state.customers.length === 0) {
+                    custStage.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-xs text-slate-400">
+                        ${state.shopOpen ? '🏮 燈籠已點亮，食客正在聞香趕來的路上...' : '目前打烊中，上架料理後點擊右上角「▶️ 開始營業」迎接食客！'}
+                    </div>`;
+                } else {
+                    custStage.innerHTML = state.customers.map(c => {
+                        const pct = Math.max(0, Math.round((c.patience / c.maxPatience) * 100));
+                        const barColor = pct > 50 ? 'bg-emerald-400' : pct > 25 ? 'bg-amber-400' : 'bg-rose-500';
+                        return `
+                        <div onclick="serveCustomer('${c.id}', false, event)" class="p-3 rounded-2xl bg-slate-900/95 border-2 border-sky-400/50 hover:border-amber-400 cursor-pointer transition transform hover:-translate-y-1 shadow-lg flex flex-col justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="text-3xl customer-sprite">${c.sprite}</div>
+                                <div>
+                                    <div class="font-black text-xs text-white">${c.name}</div>
+                                    <div class="mt-1 px-2 py-0.5 rounded-lg bg-amber-400/15 border border-amber-400/40 text-[10px] font-bold text-amber-200">
+                                        想吃：${c.wishLabel}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                                    <span>耐心值</span>
+                                    <span>${c.patience}s</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full ${barColor} transition-all duration-300" style="width:${pct}%"></div>
+                                </div>
+                            </div>
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            // Cash Register Logs
+            const logList = document.getElementById('shop-log-list');
+            if (logList) {
+                logList.innerHTML = state.shopLogs.length === 0
+                    ? '<div class="text-slate-500">尚無營業收銀紀錄...</div>'
+                    : state.shopLogs.map(line => `<div class="text-slate-300 border-b border-white/5 pb-1">${line}</div>`).join('');
+            }
+        }
+
+        // ============================================================================
+        // 9. ENCYCLOPEDIA (DEX), COOKBOOK & INGREDIENT DETAIL MODAL
+        // ============================================================================
+        function setDexRarity(rar) {
+            playSound('click');
+            state.dexRarity = rar;
+            document.querySelectorAll('.dex-rar-btn').forEach(btn => {
+                const match = (rar === 'ALL' && btn.textContent === '全部') || btn.textContent === rar;
+                btn.className = match
+                    ? 'dex-rar-btn px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs'
+                    : 'dex-rar-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs';
+            });
+            renderDex();
+        }
+
+        function renderDex() {
+            const grid = document.getElementById('dex-grid');
+            if (!grid) return;
+            const query = (document.getElementById('dex-search')?.value || '').trim().toLowerCase();
+            const cat = document.getElementById('dex-cat-filter')?.value || 'ALL';
+
+            const filtered = INGREDIENTS_DB.filter(item => {
+                if (state.dexRarity !== 'ALL' && item.rarity !== state.dexRarity) return false;
+                if (cat === 'BEEF_ALL' && !isBeefOrWagyu(item)) return false;
+                if (cat !== 'ALL' && cat !== 'BEEF_ALL' && item.cat !== cat) return false;
+                if (query && !item.name.toLowerCase().includes(query) && !item.desc.toLowerCase().includes(query)) return false;
+                return true;
+            });
+
+            grid.innerHTML = filtered.map(item => {
+                const count = state.inventory[item.id] || 0;
+                return `
+                <div onclick="openIngredientModal('${item.id}')" class="p-2.5 rounded-2xl border-2 rarity-${item.rarity} cursor-pointer transition hover:scale-[1.03] flex flex-col justify-between relative ${count === 0 ? 'opacity-60' : ''}">
+                    <div class="flex items-center justify-between text-[10px]">
+                        <span class="font-black text-amber-300">${item.rarity}</span>
+                        <span class="px-1.5 rounded bg-black/50 text-slate-200 font-bold">${count > 0 ? `持有×${count}` : '未獲得'}</span>
+                    </div>
+                    <div class="my-2 text-center">
+                        <div class="text-3xl">${item.emoji}</div>
+                        <div class="font-black text-xs text-white mt-1 line-clamp-1">${item.name}</div>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-300 border-t border-white/10 pt-1">
+                        <span>${item.cat}</span>
+                        <span class="text-amber-300 font-bold">${item.price} 🪙</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function openIngredientModal(id) {
+            const item = INGREDIENTS_DB.find(x => x.id === id);
+            if (!item) return;
+            playSound('click');
+
+            const count = state.inventory[item.id] || 0;
+            const relatedRecipes = SECRET_RECIPES.filter(r => r.ids.includes(item.id));
+            const recipeCluesHtml = relatedRecipes.length > 0
+                ? relatedRecipes.map(r => {
+                    const unlocked = state.unlockedFusions.some(u => u.name === r.name);
+                    return `<div class="px-2.5 py-1.5 rounded-xl bg-purple-950/60 border border-purple-400/30 text-[11px] text-purple-200">
+                        ${unlocked ? `✅ 已解鎖秘傳料理：<strong>${r.name}</strong>` : `🔮 秘傳食譜線索：可煉製 [${r.rarity}] 級神秘料理`}
+                    </div>`;
+                }).join('')
+                : `<div class="text-[11px] text-slate-400">可與任意 2 種食材投入煉金大鍋創造跨界料理！</div>`;
+
+            const modal = document.getElementById('game-modal');
+            const card = document.getElementById('modal-card');
+            card.innerHTML = `
+                <div class="space-y-3 text-left">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-black">[${item.rarity}] ${item.cat}</span>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-base font-black">✕</button>
+                    </div>
+                    <div class="flex items-center gap-3 p-3 rounded-2xl rarity-${item.rarity} border">
+                        <div class="text-4xl sm:text-5xl">${item.emoji}</div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-black text-white">${item.name}</h3>
+                            <div class="text-xs text-amber-300 font-black mt-0.5">食堂單品定價：${item.price.toLocaleString()} 🪙</div>
+                            <div class="text-[11px] text-slate-300 mt-0.5">目前背包庫存：${count} 份</div>
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-black/40 border border-white/10">
+                        <div class="text-[11px] font-black text-amber-200 mb-1">📖 食材風味百科</div>
+                        <p class="text-xs text-slate-200 leading-relaxed">${item.desc}</p>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="text-[11px] font-black text-purple-300">⚗️ 煉金融合關聯</div>
+                        ${recipeCluesHtml}
+                    </div>
+                    ${count > 0 ? `
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="closeModal(); switchTab('fusion'); addIngredientToFusion('${item.id}');" class="game-btn flex-1 py-2.5 rounded-xl bg-purple-600 border-purple-900 text-white font-black text-xs">⚗️ 放入煉金鍋</button>
+                        <button onclick="closeModal(); switchTab('shop');" class="game-btn flex-1 py-2.5 rounded-xl bg-amber-500 border-amber-700 text-slate-950 font-black text-xs">🏮 前往食堂上架</button>
+                    </div>` : ''}
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function renderCookbook() {
+            const grid = document.getElementById('cookbook-grid');
+            const badge = document.getElementById('cookbook-count-badge');
+            if (badge) badge.textContent = `已研發 ${state.unlockedFusions.length} 道料理`;
+            if (!grid) return;
+
+            if (state.unlockedFusions.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-400">尚未研發任何煉金料理，快去「⚗️ 煉金大鍋」投入 3 種食材吧！</div>`;
+                return;
+            }
+
+            grid.innerHTML = state.unlockedFusions.map(dish => `
+                <div class="p-4 rounded-2xl border-2 rarity-${dish.rarity} flex flex-col justify-between space-y-2.5">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="px-2 py-0.5 rounded bg-black/50 text-amber-300 text-[10px] font-black">[${dish.rarity}] ${dish.isSecret ? '秘傳名菜' : '自創料理'}</span>
+                            <span class="font-black text-amber-300 text-xs">${dish.price.toLocaleString()} 🪙</span>
+                        </div>
+                        <div class="flex items-center gap-2.5 mt-2">
+                            <span class="text-3xl">${dish.emoji}</span>
+                            <h3 class="font-black text-sm text-white leading-snug">${dish.name}</h3>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mt-2 leading-relaxed">${dish.desc}</p>
+                    </div>
+                    <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+                        <span class="text-[10px] text-slate-400">原料：${dish.ingredients.join(' + ')}</span>
+                        <button onclick="quickListDishToMenu('${dish.uid}')" class="game-btn px-2.5 py-1 rounded-lg bg-emerald-500 border-emerald-800 text-slate-950 font-black text-[11px]">
+                            上架食堂
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function closeModal(evt) {
+            if (evt && evt.target && evt.target.id !== 'game-modal') return;
+            const modal = document.getElementById('game-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // ============================================================================
+        // 10. MAIN GAME LOOP TIMERS & INITIALIZATION
+        // ============================================================================
+        let tickCounter = 0;
+        function startGameTimers() {
+            setInterval(() => {
+                tickCounter += 1;
+
+                // Subsidy Cooldown
+                if (state.subsidyCooldown > 0) {
+                    state.subsidyCooldown -= 1;
+                    updateHeaderStats();
+                }
+
+                // Restaurant Live Simulation Loop
+                if (state.shopOpen) {
+                    // Spawn new customer every 4 seconds
+                    if (tickCounter % 4 === 0 && state.customers.length < 4) {
+                        spawnCustomer();
+                    }
+
+                    // Customer patience countdown
+                    for (let i = state.customers.length - 1; i >= 0; i--) {
+                        state.customers[i].patience -= 1;
+                        if (state.customers[i].patience <= 0) {
+                            const leftCust = state.customers.splice(i, 1)[0];
+                            state.shopLogs.unshift(`💨 【${leftCust.name}】等太久生氣離開了...`);
+                            if (state.shopLogs.length > 20) state.shopLogs.pop();
+                        }
+                    }
+
+                    // Auto-serve helper every 5 seconds (-35 coins wage)
+                    if (state.autoServe && tickCounter % 5 === 0) {
+                        if (state.coins >= 35) {
+                            state.coins -= 35;
+                            if (state.customers.length > 0) {
+                                serveCustomer(state.customers[0].id, true);
+                            }
+                            updateHeaderStats();
+                        } else {
+                            state.autoServe = false;
+                            showToast('資金不足支付工讀生薪資，已自動關閉代班！', 'warn');
+                        }
+                    }
+
+                    // Utility & stall rent every 10 seconds (-25 coins)
+                    if (tickCounter % 10 === 0) {
+                        state.coins = Math.max(0, state.coins - 25);
+                        state.shopLogs.unshift(`⚡ 夜市攤位水電與清潔費：-25 🪙`);
+                        if (state.shopLogs.length > 20) state.shopLogs.pop();
+                        updateHeaderStats();
+                    }
+
+                    // Re-render shop view if currently active
+                    const shopView = document.getElementById('view-shop');
+                    if (shopView && !shopView.classList.contains('hidden')) {
+                        renderShop();
+                    }
+                }
+            }, 1000);
+        }
+
+        window.onload = function () {
+            initParticleCanvas();
+            selectBanner('all');
+            updateHeaderStats();
+            startGameTimers();
+        };
+    </script>
+</body>
+</html>
